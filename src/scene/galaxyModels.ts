@@ -2,6 +2,13 @@ import * as THREE from 'three'
 import { GLY, KPC_LY, objectPosition, type GalaxyObject } from '../data/galaxy'
 import { DEG, poleToScene } from '../lib/orbit'
 
+/**
+ * Ayrıntı düzeyi: dokunmatik / dar ekranlı cihazlarda parçacık sayısı azaltılır
+ * (telefon GPU'ları yüz binlerce üst üste binen noktada zorlanır).
+ */
+export const DETAIL =
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 900px), (pointer: coarse)').matches ? 0.4 : 1
+
 /** 1 kpc kaç sahne birimi */
 export const KPC = KPC_LY * GLY
 
@@ -63,10 +70,11 @@ function spiral(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model']>, 
   const armAngle = (R: number, arm: number) => (arm * 2 * Math.PI) / m.arms + Math.log(R / m.scale) * k
   const sampleR = () => Math.min(m.radius, 0.3 - m.scale * Math.log(1 - Math.random() * 0.995))
   const thick = 0.06 * m.scale
+  const n = Math.round(m.n * DETAIL)
   // Büyük galaksilerde parçacıklar da büyük: uzaktan bakınca disk ve kollar seçilebilsin
   const ps = Math.max(0.07, m.radius * 0.0065)
 
-  for (let i = 0; i < m.n; i++) {
+  for (let i = 0; i < n; i++) {
     const R = sampleR()
     let th: number
     let rgb: RGB
@@ -93,7 +101,7 @@ function spiral(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model']>, 
     push(light, tmp, rgb, b, ps)
   }
   // HII bölgeleri
-  const knots = Math.round(m.n / 250)
+  const knots = Math.round(n / 250)
   for (let q = 0; q < knots; q++) {
     const R = sampleR()
     const th = armAngle(R, Math.floor(Math.random() * m.arms)) + gauss() * 0.15
@@ -103,13 +111,13 @@ function spiral(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model']>, 
     }
   }
   // Şişkinlik
-  for (let i = 0; i < m.n * 0.12; i++) {
+  for (let i = 0; i < n * 0.12; i++) {
     tmp.set(gauss(), gauss(), gauss()).multiplyScalar(m.bulge * KPC)
     tmp.addScaledVector(normal, tmp.dot(normal) * -0.35).add(c)
     push(light, tmp, CORE, 0.55 + Math.random() * 0.4, ps)
   }
   // Uzaktan bakınca diski dolduran yaygın ışık
-  for (let i = 0; i < m.n / 7; i++) {
+  for (let i = 0; i < n / 7; i++) {
     const R = sampleR()
     at(R, Math.random() * Math.PI * 2, gauss() * thick)
     push(light, tmp, WARM, 0.018, m.scale * 0.4)
@@ -125,11 +133,12 @@ function elliptical(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model'
   const c = objectPosition(o, new THREE.Vector3())
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3))
   const [a, b, d] = m.axes
-  for (let i = 0; i < m.n; i++) {
+  const n = Math.round(m.n * DETAIL)
+  for (let i = 0; i < n; i++) {
     tmp.set(gauss() * a, gauss() * b, gauss() * d).multiplyScalar(0.5 * KPC).applyQuaternion(q).add(c)
     push(light, tmp, Math.random() < 0.7 ? WARM : CORE, (0.25 + Math.random() * 0.3) * m.bright, 0.06)
   }
-  for (let i = 0; i < Math.max(60, m.n / 12); i++) {
+  for (let i = 0; i < Math.max(60, n / 12); i++) {
     tmp.set(gauss() * a, gauss() * b, gauss() * d).multiplyScalar(0.4 * KPC).applyQuaternion(q).add(c)
     push(light, tmp, WARM, 0.05 * m.bright, a * 0.6)
   }
@@ -139,9 +148,10 @@ function elliptical(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model'
 function irregular(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model']>, { kind: 'irregular' }>, light: Cloud) {
   const c = objectPosition(o, new THREE.Vector3())
   const r = m.radius * KPC
+  const n = Math.round(m.n * DETAIL)
   const clumps = Array.from({ length: 6 }, () => new THREE.Vector3(gauss() * 0.35, gauss() * 0.25, gauss() * 0.12).multiplyScalar(r))
-  for (let i = 0; i < m.n; i++) {
-    if (m.bar && i < m.n * 0.35) {
+  for (let i = 0; i < n; i++) {
+    if (m.bar && i < n * 0.35) {
       tmp.set(gauss() * 0.5, gauss() * 0.13, gauss() * 0.12).multiplyScalar(r)
     } else if (i % 3 === 0) {
       tmp.copy(clumps[i % clumps.length]).add(new THREE.Vector3(gauss(), gauss(), gauss()).multiplyScalar(r * 0.12))
@@ -157,7 +167,7 @@ function irregular(o: GalaxyObject, m: Extract<NonNullable<GalaxyObject['model']
       push(light, tmp, PINK, 1.0, 0.09)
     }
   }
-  for (let i = 0; i < Math.max(100, m.n / 20); i++) {
+  for (let i = 0; i < Math.max(100, n / 20); i++) {
     tmp.set(gauss() * 0.4, gauss() * 0.3, gauss() * 0.15).multiplyScalar(r).add(c)
     push(light, tmp, BLUE, 0.04, m.radius * 0.18)
   }

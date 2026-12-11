@@ -7,6 +7,16 @@ const dict = {
   modeSolar: { tr: 'Güneş Sistemi', en: 'Solar System' },
   modeStars: { tr: 'Yıldızlar', en: 'Stars' },
   modeGalaxy: { tr: 'Galaksi', en: 'Galaxy' },
+  search: { tr: 'Ara', en: 'Search' },
+  searchPlaceholder: { tr: 'Ara: Satürn, Vega, M31…  ( / )', en: 'Search: Saturn, Vega, M31…  ( / )' },
+  noResults: { tr: 'Sonuç yok', en: 'No results' },
+  starKind: { tr: 'Yıldız', en: 'Star' },
+  webglTitle: { tr: '3B görüntü başlatılamadı', en: '3D view could not start' },
+  webglBody: {
+    tr: 'Tarayıcınız WebGL’i açamadı. Donanım hızlandırmanın açık olduğundan emin olun, sayfayı yenileyin ya da güncel bir Chrome, Edge, Firefox veya Safari deneyin.',
+    en: 'Your browser could not start WebGL. Make sure hardware acceleration is enabled, reload the page, or try an up-to-date Chrome, Edge, Firefox or Safari.',
+  },
+  reload: { tr: 'Yeniden yükle', en: 'Reload' },
   subtitleGalaxy: { tr: 'Samanyolu Galaksisi', en: 'Milky Way Galaxy' },
   galaxyNote: {
     tr: 'Galaksimizi içeriden gördüğümüz için dışarıdan fotoğrafı yok: bu görünüm, yıldız ve gaz bulutu ölçümlerine dayalı bir modeldir. Ölçek: 1 birim = 100 ışık yılı.',

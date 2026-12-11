@@ -58,9 +58,8 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 
 /* ---- Cisim listesi ---- */
 .bodies {
-  top: 50%;
+  top: 152px;
   left: 16px;
-  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   padding: 6px;
@@ -187,9 +186,51 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 .bodies h4:first-child { margin-top: 4px; }
 .bodies button small.d { font-variant-numeric: tabular-nums; }
 
+/* ---- Arama ---- */
+.search { top: 104px; left: 16px; width: 250px; padding: 0; }
+.search input {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.search input::placeholder { color: var(--muted); }
+.search:focus-within { border-color: rgba(255, 179, 71, 0.45); }
+.search .results { list-style: none; margin: 0; padding: 4px; border-top: 1px solid var(--border); max-height: 60vh; overflow-y: auto; }
+.search .results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.search .results li.on { background: rgba(255, 179, 71, 0.14); }
+.search .results li span { grid-column: 1; font-size: 11px; color: var(--muted); }
+.search .results li em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 10px; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.search .results li.empty { display: block; color: var(--muted); cursor: default; }
+
 @media (max-width: 900px) {
-  .bodies, .hint { display: none; }
-  .info { left: 16px; width: auto; top: auto; height: 50%; }
+  .bodies, .hint, .brand, .note { display: none; }
+  .toolbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar button { flex: none; }
+  .search { top: 60px; left: 8px; right: 8px; width: auto; }
+  .info { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; height: 52%; padding: 18px; }
+  .app:has(.info) .timebar { display: none; }
+  .timebar { bottom: 8px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
   .timebar .speeds button:nth-child(1), .timebar .speeds button:nth-child(4) { display: none; }
 }
 
@@ -224,9 +265,10 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 .credits { position: absolute; right: 18px; bottom: 10px; font-size: 10px; color: var(--muted); opacity: 0.6; text-decoration: none; }
 .credits:hover { opacity: 1; text-decoration: underline; }
 @media (max-width: 1100px) { .credits { bottom: auto; top: 64px; } }
+@media (max-width: 900px) { .credits { top: auto; bottom: 2px; right: 8px; } .app:has(.timebar) .credits { bottom: 62px; } }
 
 /* ---- Uydular ---- */
-.bodies { max-height: calc(100vh - 220px); overflow-y: auto; }
+.bodies { max-height: calc(100vh - 260px); overflow-y: auto; }
 .bodies small { margin-left: auto; padding-left: 10px; font-size: 10px; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button {
@@ -251,3 +293,18 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 }
 .app:has(.info) .note { display: none; }
 .bodies .group { display: flex; flex-direction: column; }
+
+/* ---- WebGL hatası ---- */
+.webgl-error {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 50%, #0b1020, #000 70%);
+}
+.webgl-error .panel { position: static; max-width: 420px; padding: 24px; }
+.webgl-error h2 { margin: 0 0 10px; font-size: 20px; font-weight: 500; }
+.webgl-error p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #c9d1e2; }

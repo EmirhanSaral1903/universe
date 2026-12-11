@@ -11,6 +11,7 @@ import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
 import { GalaxyMap } from './GalaxyMap'
+import { DETAIL } from './galaxyModels'
 import { StarMap } from './StarMap'
 import { Starfield } from './Starfield'
 import { Sun } from './Sun'
@@ -37,11 +38,18 @@ export function Scene() {
   return (
     <Canvas
       camera={{ position: HOME_POSITION.toArray(), fov: 45, near: 0.000001, far: 1e7 }}
-      dpr={[1, 2]}
+      dpr={[1, DETAIL < 1 ? 1.5 : 2]}
       gl={{ antialias: true, logarithmicDepthBuffer: true }}
       onCreated={(state) => {
         // Yalnızca geliştirme: tarayıcı konsolundan sahneyi incelemek için
         if (import.meta.env.DEV) (window as unknown as { __r3f: unknown }).__r3f = state
+        // Bağlam kaybolur ve birkaç saniyede geri gelmezse siyah ekran yerine hata ekranı
+        const el = state.gl.domElement
+        let timer = 0
+        el.addEventListener('webglcontextlost', () => {
+          timer = window.setTimeout(() => window.dispatchEvent(new Event('evren:webgl-lost')), 3000)
+        })
+        el.addEventListener('webglcontextrestored', () => clearTimeout(timer))
       }}
     >
       <color attach="background" args={['#000004']} />

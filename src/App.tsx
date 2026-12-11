@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Scene } from './scene/Scene'
 import { BodyList, Hint, TimeBar, TopBar } from './ui/Hud'
 import { InfoPanel } from './ui/InfoPanel'
 import { StarList, StarPanel } from './ui/Stars'
 import { GalaxyList, GalaxyPanel } from './ui/Galaxy'
+import { Search } from './ui/Search'
+import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
 import { useT } from './i18n'
 
@@ -22,6 +24,7 @@ function Loader() {
 export default function App() {
   const mode = useStore((s) => s.mode)
   const solar = mode === 'solar'
+  const [webgl] = useState(hasWebGL)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -29,7 +32,9 @@ export default function App() {
         useStore.getState().selectStar(null)
         useStore.getState().selectGalaxy(null)
       }
-      if (e.key === ' ' && (e.target as HTMLElement).tagName !== 'BUTTON') {
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT') return
+      if (e.key === ' ' && tag !== 'BUTTON') {
         e.preventDefault()
         useStore.getState().togglePause()
       }
@@ -40,13 +45,20 @@ export default function App() {
 
   return (
     <div className="app">
-      <Scene />
+      {webgl ? (
+        <SceneBoundary>
+          <Scene />
+        </SceneBoundary>
+      ) : (
+        <WebGLError />
+      )}
       <TopBar />
+      <Search />
       {solar ? <BodyList /> : mode === 'stars' ? <StarList /> : <GalaxyList />}
       {solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : <GalaxyPanel />}
       {solar && <TimeBar />}
       <Hint />
-      <Loader />
+      {webgl && <Loader />}
     </div>
   )
 }

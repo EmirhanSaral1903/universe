@@ -7,7 +7,7 @@ import {
   objectPosition, type GalaxyObject,
 } from '../data/galaxy'
 import { GAL } from '../lib/galactic'
-import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, cloud, gauss, push, type Cloud } from './galaxyModels'
+import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, DETAIL, cloud, gauss, push, type Cloud } from './galaxyModels'
 import { useStore } from '../store'
 
 // ---------------------------------------------------------------------------------------------
@@ -56,14 +56,14 @@ function buildGalaxy() {
   const dust = cloud()
 
   // İnce disk: üstel yoğunluk (ölçek uzunluğu ~2,6 kpc)
-  for (let i = 0; i < 70000; i++) {
+  for (let i = 0; i < 70000 * DETAIL; i++) {
     const R = Math.min(18, 1.5 - 2.6 * Math.log(1 - Math.random() * 0.995))
     const beta = Math.random() * 360
     galactocentric(R, beta, gauss() * 0.18, tmp)
     push(light, tmp, Math.random() < 0.6 ? WARM : WHITE, 0.32 + Math.random() * 0.3, 0.07)
   }
   // Diskin yaygın ışığı
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 9000 * DETAIL; i++) {
     const R = Math.min(17, 1 - 3.0 * Math.log(1 - Math.random() * 0.99))
     galactocentric(R, Math.random() * 360, gauss() * 0.25, tmp)
     push(light, tmp, WARM, 0.022, 1.3)
@@ -72,7 +72,7 @@ function buildGalaxy() {
   // Sarmal kollar
   for (const arm of ARMS) {
     const [b0, b1] = armBetaRange(arm)
-    const n = Math.round(50000 * arm.weight)
+    const n = Math.round(50000 * arm.weight * DETAIL)
     for (let i = 0; i < n; i++) {
       const t = Math.random()
       // Uçlarda incelen kol
@@ -120,26 +120,26 @@ function buildGalaxy() {
   const N = GAL.north
   const axis = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a))
   const side = W.clone().multiplyScalar(Math.cos(a)).addScaledVector(U, -Math.sin(a))
-  for (let i = 0; i < 26000; i++) {
+  for (let i = 0; i < 26000 * DETAIL; i++) {
     const x = gauss() * BAR.halfLength * 0.42
     const y = gauss() * 0.55
     const z = gauss() * 0.32
     tmp.copy(GC_POS).addScaledVector(axis, x * KPC).addScaledVector(side, y * KPC).addScaledVector(N, z * KPC)
     push(light, tmp, CORE, 0.5 + Math.random() * 0.4, 0.07)
   }
-  for (let i = 0; i < 18000; i++) {
+  for (let i = 0; i < 18000 * DETAIL; i++) {
     tmp.set(gauss(), gauss(), gauss()).multiplyScalar(0.75 * KPC)
     tmp.addScaledVector(N, tmp.dot(N) * -0.35).add(GC_POS)
     push(light, tmp, CORE, 0.6 + Math.random() * 0.5, 0.07)
   }
-  for (let i = 0; i < 2500; i++) {
+  for (let i = 0; i < 2500 * DETAIL; i++) {
     const x = gauss() * BAR.halfLength * 0.4
     tmp.copy(GC_POS).addScaledVector(axis, x * KPC).addScaledVector(side, gauss() * 0.6 * KPC).addScaledVector(N, gauss() * 0.4 * KPC)
     push(light, tmp, CORE, 0.07, 1.4)
   }
 
   // Uzaktan (Yerel Grup ölçeğinde) bakınca diski dolduran geniş, sönük ışık
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 1500 * DETAIL; i++) {
     const R = Math.min(16, 0.5 - 3.0 * Math.log(1 - Math.random() * 0.99))
     galactocentric(R, Math.random() * 360, gauss() * 0.3, tmp)
     push(light, tmp, WARM, 0.02, 4)
