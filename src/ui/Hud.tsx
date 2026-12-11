@@ -8,7 +8,7 @@ export function TopBar() {
   const t = useT()
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
-    mode, setMode, showConstellations, toggleConstellations,
+    mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -27,6 +27,9 @@ export function TopBar() {
         {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
         {solar && (
           <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
+        )}
+        {mode === 'stars' && (
+          <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
@@ -126,9 +129,15 @@ export function Hint() {
           {t('credits')}: Solar System Scope · CC BY 4.0
         </a>
       ) : (
-        <a className="credits" href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noreferrer">
-          {t('starCredits')}: HYG v4.1 · CC BY-SA 4.0
-        </a>
+        <div className="credits">
+          <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noreferrer">
+            {t('starCredits')}: HYG v4.1 · CC BY-SA 4.0
+          </a>
+          {' · '}
+          <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noreferrer">
+            {t('exoCredits')}: NASA Exoplanet Archive
+          </a>
+        </div>
       )}
     </>
   )

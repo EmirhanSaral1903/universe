@@ -5,6 +5,7 @@ import {
   starTemperature, useCatalog, type Star,
 } from '../data/stars'
 import { useT } from '../i18n'
+import { ExoSystem, FAMOUS_HOSTS } from './Exoplanets'
 import { useStore } from '../store'
 
 function useFmt(lang: Lang) {
@@ -125,7 +126,9 @@ export function StarList() {
     const idx = cat.stars.map((_, i) => i).filter((i) => i > 0)
     const nearest = idx.filter((i) => cat.stars[i].distPc > 0).sort((a, b) => cat.stars[a].distPc - cat.stars[b].distPc).slice(0, 9)
     const brightest = idx.slice().sort((a, b) => cat.stars[a].mag - cat.stars[b].mag).slice(0, 9)
-    return { nearest, brightest }
+    const hostsNear = cat.hostStars.slice().sort((a, b) => cat.stars[a].distPc - cat.stars[b].distPc).slice(0, 8)
+    const famous = FAMOUS_HOSTS.map((n) => cat.hosts.find((h) => h.name === n)?.star ?? -1).filter((i) => i > 0)
+    return { nearest, brightest, hostsNear, famous }
   }, [cat])
 
   if (!cat || !groups) return null
@@ -147,6 +150,11 @@ export function StarList() {
       {groups.nearest.map((i) => item(i, ly(i)))}
       <h4>{t('brightest')}</h4>
       {groups.brightest.map((i) => item(i, fmt(cat.stars[i].mag, 2)))}
+      <h4>{t('exoNearest')}</h4>
+      {groups.hostsNear.map((i) => item(i, ly(i)))}
+      <h4>{t('exoFamous')}</h4>
+      {groups.famous.map((i) => item(i, `${cat.hosts[cat.stars[i].host!].planets.length} ${t('exoPlanetsN')}`))}
+      <p className="exo-total">{fmt(cat.planets.length)} {t('exoTotal')}</p>
     </nav>
   )
 }
@@ -202,10 +210,15 @@ export function StarPanel() {
 
   const stage = c?.lum?.en === 'supergiant' ? STAGE_DESC.supergiant : /giant/.test(c?.lum?.en ?? '') ? STAGE_DESC.giant : null
   const desc = st.sun ? SUN_DESC[lang] : c ? [CLASS_DESC[c.letter][lang], stage?.[lang]].filter(Boolean).join(' ') : null
-  const subtitle = [typeLabel(st, lang), st.proper && short ? short : ''].filter(Boolean).join(' · ')
+  const nPl = st.host != null ? cat.hosts[st.host].planets.length : 0
+  const subtitle = [
+    typeLabel(st, lang),
+    st.proper && short ? short : '',
+    nPl ? `${nPl} ${nPl === 1 ? t('exoPlanet1') : t('exoPlanetsN')}` : '',
+  ].filter(Boolean).join(' · ')
 
   return (
-    <aside className="panel info" key={sel}>
+    <aside className="panel info" key={sel} style={{ ['--c' as string]: cssColor(st) }}>
       <button className="close" onClick={() => select(null)} aria-label={t('close')}>×</button>
       <header>
         <div className="swatch" style={{ ['--c' as string]: cssColor(st) }} />
@@ -224,6 +237,8 @@ export function StarPanel() {
           </div>
         ))}
       </dl>
+
+      {st.host != null && <ExoSystem cat={cat} star={st} />}
 
       {des.length > 0 && (
         <section>

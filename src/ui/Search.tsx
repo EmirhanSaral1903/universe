@@ -4,6 +4,7 @@ import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
 import { LY_PER_PC, designations, shortDesignation, starName, useCatalog, type Catalog } from '../data/stars'
 import { useT } from '../i18n'
+import { planetKindName } from './Exoplanets'
 import { useStore, type Mode } from '../store'
 
 interface Hit {
@@ -22,9 +23,16 @@ const norm = (s: string) =>
 /** Sorgunun (normalleştirilmiş) metne uyum puanı: baştan eşleşme > kelime başı > içinde geçme; uymuyorsa -1 */
 function matchNorm(q: string, t: string) {
   if (t === q) return 0
+  // "kepler-16" için "Kepler-16 b", "Kepler-1651 b"den önce gelsin
+  if (t.startsWith(q + ' ')) return 0.5
   if (t.startsWith(q)) return 1
   if (t.includes(' ' + q) || t.includes('-' + q)) return 2
   if (q.length >= 3 && t.includes(q)) return 3
+  // Çok kelimeli sorguda her kelime bir kelimenin başıyla uyuşuyorsa: "proxima b" → "Proxima Centauri b"
+  if (q.includes(' ')) {
+    const words = t.split(/[\s-]+/)
+    if (q.split(' ').every((w) => words.some((x) => x.startsWith(w)))) return 2.5
+  }
   return -1
 }
 
@@ -50,7 +58,7 @@ function starIndex(cat: Catalog) {
   let idx = starIndexCache.get(cat)
   if (!idx) {
     idx = cat.stars.map((s) => {
-      const names = [s.proper, shortDesignation(s), ...designations(s)]
+      const names = [s.proper, shortDesignation(s), ...designations(s), s.hostName ?? '']
       // "Alpha Centauri", "alf cen" gibi yazımlar da bulunsun
       const letter = s.bayer.split('-')[0]
       const greek = GREEK_NAMES[letter]
@@ -58,6 +66,26 @@ function starIndex(cat: Catalog) {
       return names.filter(Boolean).map(norm)
     })
     starIndexCache.set(cat, idx)
+  }
+  return idx
+}
+
+const planetIndexCache = new WeakMap<Catalog, string[][]>()
+function planetIndex(cat: Catalog) {
+  let idx = planetIndexCache.get(cat)
+  if (!idx) {
+    idx = cat.planets.map((p) => {
+      const host = cat.hosts[p.host]
+      const names = [p.name]
+      // Yıldızın bilinen adıyla da bulunsun: "Proxima Cen b" → "Proxima Centauri b"
+      if (host.star >= 0 && p.name.startsWith(host.name + ' ')) {
+        const letter = p.name.slice(host.name.length + 1)
+        const st = cat.stars[host.star]
+        for (const n of [st.proper, shortDesignation(st)]) if (n) names.push(`${n} ${letter}`)
+      }
+      return names.map(norm)
+    })
+    planetIndexCache.set(cat, idx)
   }
   return idx
 }
@@ -105,6 +133,32 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
     })
     starHits.sort((a, b) => a.score - b.score)
     hits.push(...starHits.slice(0, 20))
+
+    const planetHits: Hit[] = []
+    const pIndex = planetIndex(cat)
+    cat.planets.forEach((p, k) => {
+      const hostStar = cat.hosts[p.host].star
+      if (hostStar < 0) return // uzaklığı bilinmeyen sistemler haritada yok
+      const m = bestMatch(q, pIndex[k], true)
+      if (m < 0) return
+      const d = cat.stars[hostStar].distPc * LY_PER_PC
+      planetHits.push({
+        key: 'p:' + k,
+        label: p.name,
+        sub: `${t('exoKind')} · ${planetKindName(p, lang)} · ${d.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: d < 100 ? 1 : 0 })} ${t('ly')}`,
+        mode: 'stars',
+        // Aynı uyumda yakın sistemler öne
+        score: m + 0.3 + Math.min(0.4, d / 20000),
+        go: () => {
+          st.setMode('stars')
+          const s = useStore.getState()
+          s.selectStar(hostStar)
+          s.selectPlanet(k)
+        },
+      })
+    })
+    planetHits.sort((a, b) => a.score - b.score)
+    hits.push(...planetHits.slice(0, 10))
   }
   return hits.sort((a, b) => a.score - b.score).slice(0, 8)
 }

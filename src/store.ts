@@ -33,6 +33,12 @@ interface State {
   selectGalaxy: (id: string | null) => void
   showConstellations: boolean
   toggleConstellations: () => void
+  /** Yıldız haritasında ötegezegen konaklarını işaretle */
+  showExoplanets: boolean
+  toggleExoplanets: () => void
+  /** Seçili yıldızın panelinde açık olan gezegen (`Catalog.planets` indeksi) */
+  selectedPlanet: number | null
+  selectPlanet: (i: number | null) => void
   selected: string | null
   paused: boolean
   reverse: boolean
@@ -59,13 +65,17 @@ const initialLang = (localStorage.getItem('lang') as Lang) || (navigator.languag
 export const useStore = create<State>((set) => ({
   lang: initialLang,
   mode: 'solar',
-  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedGalaxy: null })),
+  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null })),
   selectedStar: null,
-  selectStar: (selectedStar) => set({ selectedStar }),
+  selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),
   selectedGalaxy: null,
   selectGalaxy: (selectedGalaxy) => set({ selectedGalaxy }),
   showConstellations: false,
   toggleConstellations: () => set((s) => ({ showConstellations: !s.showConstellations })),
+  showExoplanets: false,
+  toggleExoplanets: () => set((s) => ({ showExoplanets: !s.showExoplanets })),
+  selectedPlanet: null,
+  selectPlanet: (selectedPlanet) => set({ selectedPlanet }),
   selected: null,
   paused: false,
   reverse: false,
@@ -88,7 +98,7 @@ export const useStore = create<State>((set) => ({
   setSpeed: (speedIndex) => set({ speedIndex }),
   toggleOrbits: () => set((s) => ({ showOrbits: !s.showOrbits })),
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
-  goHome: () => set((s) => ({ selected: null, selectedStar: null, selectedGalaxy: null, homeTick: s.homeTick + 1 })),
+  goHome: () => set((s) => ({ selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, homeTick: s.homeTick + 1 })),
 }))
 
 /** Simülasyonun saniyedeki gün cinsinden hızı (yön dahil, duraklatılmışsa 0) */

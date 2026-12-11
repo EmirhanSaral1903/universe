@@ -58,6 +58,62 @@ function Points({ cat }: { cat: Catalog }) {
   )
 }
 
+const markerVertex = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  attribute float count;
+  uniform float uPixelRatio;
+  varying float vAlpha;
+  varying float vHole;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float dist = -mv.z;
+    // Yakındaki sistemler halka, uzaktakiler küçük nokta: binlerce Kepler/TESS sistemi görüntüyü boğmasın
+    float near = clamp(80.0 / dist, 0.0, 1.0);
+    float size = mix(2.5, 9.0 + 1.6 * min(count, 6.0), near);
+    gl_PointSize = size * uPixelRatio;
+    vHole = smoothstep(4.0, 8.0, size);
+    // Kameraya çok yakın konak (ör. üzerine uçulan yıldız) yıldızın kendisini örtmesin
+    vAlpha = smoothstep(0.05, 0.4, dist) * mix(0.55, 1.0, near);
+    gl_Position = projectionMatrix * mv;
+    #include <logdepthbuf_vertex>
+  }
+`
+const markerFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  varying float vAlpha;
+  varying float vHole;
+  void main() {
+    #include <logdepthbuf_fragment>
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float ring = smoothstep(0.62 * vHole - 0.12, 0.74 * vHole, d) * (1.0 - smoothstep(0.86, 1.0, d));
+    gl_FragColor = vec4(0.42, 0.95, 0.82, ring * 0.7 * vAlpha);
+  }
+`
+
+/** Ötegezegen konağı yıldızların çevresinde ekran boyutu sabit turkuaz halkalar */
+function HostMarkers({ cat }: { cat: Catalog }) {
+  const geometry = useMemo(() => {
+    const idx = cat.hostStars
+    const pos = new Float32Array(idx.length * 3)
+    const count = new Float32Array(idx.length)
+    idx.forEach((i, j) => {
+      pos.set(cat.pos.subarray(i * 3, i * 3 + 3), j * 3)
+      count[j] = cat.hosts[cat.stars[i].host!].planets.length
+    })
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('count', new THREE.BufferAttribute(count, 1))
+    return g
+  }, [cat])
+  const uniforms = useMemo(() => ({ uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } }), [])
+  return (
+    <points geometry={geometry} frustumCulled={false} renderOrder={2}>
+      <shaderMaterial vertexShader={markerVertex} fragmentShader={markerFragment} uniforms={uniforms} transparent depthWrite={false} />
+    </points>
+  )
+}
+
 /** Güneş'in çevresinde ışık yılı halkaları: uzaklık hissi için */
 function DistanceRings() {
   const radii = [5, 10, 20, 50, 100]
@@ -84,9 +140,14 @@ function Labels({ cat }: { cat: Catalog }) {
   const gl = useThree((s) => s.gl)
   const lang = useStore((s) => s.lang)
   const show = useStore((s) => s.showLabels)
+  const exo = useStore((s) => s.showExoplanets)
   const els = useRef<HTMLDivElement[]>([])
   const slots = useRef<number[]>([])
-  const scratch = useMemo(() => cat.named.map((i) => ({ i, m: 0 })), [cat])
+  // Ötegezegen katmanı açıkken konak yıldızların adları da (ör. TRAPPIST-1) aday olur
+  const scratch = useMemo(() => {
+    const ids = exo ? [...new Set([...cat.named, ...cat.hostStars])] : cat.named
+    return ids.map((i) => ({ i, m: 0 }))
+  }, [cat, exo])
 
   // R3F ağacı içinde react-dom portalı kullanılamadığı için etiket katmanı doğrudan DOM'da kurulur
   useEffect(() => {
@@ -124,6 +185,7 @@ function Labels({ cat }: { cat: Catalog }) {
       s.m = apparentMag(cat, s.i, camera.position) + 4 * Math.log10(1 + d / 8)
       if (s.i === sel) s.m -= 100
       else if (s.i === 0) s.m -= 20
+      else if (exo && cat.stars[s.i].host != null) s.m -= 3
     }
     scratch.sort((a, b) => a.m - b.m)
     let k = 0
@@ -187,7 +249,9 @@ function Picker({ cat }: { cat: Catalog }) {
         const d = Math.hypot(dx, dy)
         if (d > 14) continue
         // Yakın ama sönük bir yıldız yerine biraz uzaktaki parlak yıldız tercih edilir
-        const score = d + apparentMag(cat, i, camera.position) * 1.2
+        let score = d + apparentMag(cat, i, camera.position) * 1.2
+        // Halkalı (gezegenli) yıldızlar sönük olsa da tıklanabilsin
+        if (cat.stars[i].host != null && useStore.getState().showExoplanets) score -= 12
         if (score < bestScore) {
           bestScore = score
           best = i
@@ -297,10 +361,12 @@ function StarRig({ cat }: { cat: Catalog }) {
 
 export function StarMap() {
   const cat = useCatalog()
+  const exo = useStore((s) => s.showExoplanets)
   if (!cat) return null
   return (
     <>
       <Points cat={cat} />
+      {exo && <HostMarkers cat={cat} />}
       <DistanceRings />
       <SelectionRing cat={cat} />
       <Labels cat={cat} />

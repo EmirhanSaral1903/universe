@@ -24,6 +24,44 @@ export interface Star {
   gl: string
   lum: number | null
   sun?: boolean
+  /** NASA Exoplanet Archive'dan gelen etkin sıcaklık (yalnızca HYG'de olmayan konak yıldızlar) */
+  teff?: number | null
+  /** Ötegezegen konağıysa `Catalog.hosts` içindeki indeksi */
+  host?: number
+  hostName?: string
+}
+
+export interface ExoHost {
+  name: string
+  /** Katalogdaki yıldız indeksi; uzaklığı bilinmiyorsa -1 */
+  star: number
+  teff: number | null
+  radius: number | null
+  mass: number | null
+  /** Sistemdeki yıldız sayısı */
+  snum: number
+  planets: number[]
+}
+
+export interface Exoplanet {
+  host: number
+  name: string
+  /** Yarı büyük eksen (AB) */
+  a: number | null
+  /** Yörünge dönemi (gün) */
+  period: number | null
+  ecc: number | null
+  /** Dünya yarıçapı cinsinden */
+  radius: number | null
+  /** Dünya kütlesi cinsinden */
+  mass: number | null
+  /** Denge sıcaklığı (K) */
+  teq: number | null
+  /** Aldığı ışınım, Dünya = 1 */
+  insol: number | null
+  year: number | null
+  method: string
+  facility: string
 }
 
 export interface Catalog {
@@ -40,6 +78,10 @@ export interface Catalog {
   named: number[]
   /** Takımyıldız çizgileri: [kısaltma, çoklu çizgi [ra, dec][]] */
   lines: [string, [number, number][][]][]
+  hosts: ExoHost[]
+  planets: Exoplanet[]
+  /** Haritada yeri bilinen konak yıldızların katalog indeksleri */
+  hostStars: number[]
 }
 
 const SUN: Star = {
@@ -69,6 +111,7 @@ const SPECTRAL_T: Record<string, number[]> = {
  */
 export function starTemperature(st: Star): number | null {
   if (st.sun) return 5772
+  if (st.teff) return st.teff
   const m = st.spect.trim().match(/^([OBAFGKM])(\d(?:\.\d+)?)?/)
   if (m) {
     const row = SPECTRAL_T[m[1]]
@@ -126,12 +169,14 @@ let promise: Promise<Catalog> | null = null
 export function loadCatalog() {
   promise ??= (async () => {
     const base = import.meta.env.BASE_URL
-    const [s, l] = await Promise.all([
+    const [s, l, x] = await Promise.all([
       fetch(`${base}data/stars.json`).then((r) => r.json()),
       fetch(`${base}data/constellation-lines.json`).then((r) => r.json()),
+      fetch(`${base}data/exoplanets.json`).then((r) => r.json()),
     ])
     const stars: Star[] = [SUN]
-    for (const a of s.stars as unknown[][]) {
+    // Ötegezegen konaklarından HYG kataloğunda olmayanlar listenin sonuna eklenir (indeksler build betiğiyle uyumlu)
+    for (const a of [...s.stars, ...x.stars] as unknown[][]) {
       stars.push({
         ra: a[0] as number, dec: a[1] as number, distPc: a[2] as number, mag: a[3] as number,
         absmag: a[4] as number | null, ci: a[5] as number | null, spect: a[6] as string, proper: a[7] as string,
@@ -139,6 +184,30 @@ export function loadCatalog() {
         hd: a[12] as number, gl: a[13] as string, lum: a[14] as number | null,
       })
     }
+    const hosts: ExoHost[] = (x.hosts as unknown[][]).map((h) => ({
+      name: h[0] as string, star: h[1] as number, teff: h[2] as number | null, radius: h[3] as number | null,
+      mass: h[4] as number | null, snum: h[5] as number, planets: [],
+    }))
+    const planets: Exoplanet[] = (x.planets as unknown[][]).map((p, k) => {
+      hosts[p[0] as number].planets.push(k)
+      return {
+        host: p[0] as number, name: p[1] as string, a: p[2] as number | null, period: p[3] as number | null,
+        ecc: p[4] as number | null, radius: p[5] as number | null, mass: p[6] as number | null,
+        teq: p[7] as number | null, insol: p[8] as number | null, year: p[9] as number | null,
+        method: x.methods[p[10] as number], facility: x.facilities[p[11] as number],
+      }
+    })
+    const hostStars: number[] = []
+    hosts.forEach((h, k) => {
+      if (h.star < 0) return
+      const st = stars[h.star]
+      st.host = k
+      st.hostName = h.name
+      // HYG'de olmayan yıldızlarda arşivin sıcaklığı tayf türünden daha güvenilir
+      if (h.star >= s.stars.length + 1) st.teff = h.teff
+      hostStars.push(h.star)
+    })
+
     const n = stars.length
     const dir = new Float32Array(n * 3)
     const pos = new Float32Array(n * 3)
@@ -158,7 +227,7 @@ export function loadCatalog() {
       color.set([r, g, b], i * 3)
       if (st.proper || st.sun || (st.distPc > 0 && st.distPc < 4.5)) named.push(i)
     })
-    return { stars, dir, pos, color, located, named, lines: l.lines }
+    return { stars, dir, pos, color, located, named, lines: l.lines, hosts, planets, hostStars }
   })()
   return promise
 }
@@ -202,7 +271,8 @@ function catalogName(st: Star) {
 
 export function starName(st: Star, lang: Lang) {
   if (st.sun) return lang === 'tr' ? 'Güneş' : 'Sun'
-  return st.proper || shortDesignation(st) || catalogName(st)
+  // Katalog numarası yerine gezegen araştırmalarındaki adı (ör. TRAPPIST-1, Kepler-452) tercih et
+  return st.proper || shortDesignation(st) || (st.gl ? catalogName(st) : st.hostName) || catalogName(st)
 }
 
 /** Yıldızın bilinen tüm katalog adları */
@@ -213,6 +283,8 @@ export function designations(st: Star) {
   if (st.gl) out.push(st.gl.replace(/^Gl /, 'Gliese '))
   if (st.hip) out.push(`HIP ${st.hip}`)
   if (st.hd) out.push(`HD ${st.hd}`)
+  // Gezegen araştırmalarındaki ad (ör. "tau Cet", "Kepler-452") farklıysa
+  if (st.hostName && !out.includes(st.hostName) && starName(st, 'en') !== st.hostName) out.push(st.hostName)
   return out
 }
 

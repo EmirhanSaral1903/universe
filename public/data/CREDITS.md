@@ -7,3 +7,8 @@
   Lisans: BSD-3-Clause. Koordinatlar 0–360° aralığına çevrildi.
 
 Her ikisi de `scripts/build-stars.mjs` ile üretilir.
+
+- `exoplanets.json` — [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Planetary Systems
+  Composite Parameters tablosu (NASA/Caltech-IPAC). Kamu malı veri; NASA Exoplanet Archive'a atıf yapılır.
+  `scripts/build-exoplanets.mjs` ile üretilir: konak yıldızlar `stars.json` ile eşleştirilir, katalogda olmayanlar
+  (çoğu sönük Kepler ve TESS yıldızı) yeni yıldız olarak eklenir.
