@@ -15,12 +15,13 @@ export function TopBar() {
     <>
       <div className="brand">
         <h1>{t('title')}</h1>
-        <span>{solar ? t('subtitle') : t('subtitleStars')}</span>
+        <span>{solar ? t('subtitle') : mode === 'stars' ? t('subtitleStars') : t('subtitleGalaxy')}</span>
       </div>
       <div className="panel toolbar">
         <div className="modes">
           <button className={solar ? 'on' : ''} onClick={() => setMode('solar')}>{t('modeSolar')}</button>
-          <button className={solar ? '' : 'on'} onClick={() => setMode('stars')}>{t('modeStars')}</button>
+          <button className={mode === 'stars' ? 'on' : ''} onClick={() => setMode('stars')}>{t('modeStars')}</button>
+          <button className={mode === 'galaxy' ? 'on' : ''} onClick={() => setMode('galaxy')}>{t('modeGalaxy')}</button>
         </div>
         {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
         {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
@@ -35,7 +36,8 @@ export function TopBar() {
         </div>
       </div>
       {solar && realScale && <div className="panel note">{t('realNote')}</div>}
-      {!solar && <div className="panel note">{t('starsNote')}</div>}
+      {mode === 'stars' && <div className="panel note">{t('starsNote')}</div>}
+      {mode === 'galaxy' && <div className="panel note">{t('galaxyNote')}</div>}
     </>
   )
 }
@@ -110,11 +112,16 @@ export function TimeBar() {
 
 export function Hint() {
   const t = useT()
-  const solar = useStore((s) => s.mode === 'solar')
+  const mode = useStore((s) => s.mode)
+  const solar = mode === 'solar'
   return (
     <>
       <div className="hint">{t('hint')}</div>
-      {solar ? (
+      {mode === 'galaxy' ? (
+        <a className="credits" href="https://doi.org/10.3847/1538-4357/ab4a11" target="_blank" rel="noreferrer">
+          {t('galaxyCredits')}: Reid et al. 2019 (ApJ 885, 131)
+        </a>
+      ) : solar ? (
         <a className="credits" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
           {t('credits')}: Solar System Scope · CC BY 4.0
         </a>

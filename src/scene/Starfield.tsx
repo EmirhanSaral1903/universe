@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useCatalog, type Catalog } from '../data/stars'
+import { GAL } from '../lib/galactic'
 import { poleToScene } from '../lib/orbit'
 import { useStore } from '../store'
 import { skyVertex, starFragment } from './starShader'
@@ -23,18 +24,10 @@ const material = (u: ReturnType<typeof uniforms>) => (
   />
 )
 
-/** Galaktik eksenler (J2000): kuzey galaktik kutup, galaktik merkez, l = 90° */
-function galacticBasis() {
-  const north = poleToScene(192.85948, 27.12825)
-  const center = poleToScene(266.40499, -28.93617)
-  const y = new THREE.Vector3().crossVectors(north, center)
-  return { north, center, y }
-}
-
 /** Samanyolu: galaktik düzlem boyunca yoğunlaşan, merkeze (Yay) doğru parlayan sönük yıldız tozu */
-function MilkyWay() {
-  const { geometry, u } = useMemo(() => {
-    const { north, center, y } = galacticBasis()
+function MilkyWay({ outside }: { outside: boolean }) {
+  const { geometry, u, band } = useMemo(() => {
+    const { north, center, y } = GAL
     const band = 45000
     const fill = 7000
     const n = band + fill
@@ -77,9 +70,11 @@ function MilkyWay() {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
-    return { geometry: g, u: uniforms() }
+    return { geometry: g, u: uniforms(), band }
   }, [])
   u.uScale.value = 1
+  // Galaksinin dışından bakarken Samanyolu şeridi anlamını yitirir: yalnızca dağınık arka plan yıldızları kalır
+  geometry.setDrawRange(outside ? band : 0, Infinity)
   return (
     <points geometry={geometry} frustumCulled={false} renderOrder={-2}>
       {material(u)}
@@ -155,7 +150,7 @@ export function Starfield() {
 
   return (
     <group ref={group}>
-      <MilkyWay />
+      <MilkyWay outside={mode === 'galaxy'} />
       {cat && mode === 'solar' && <SkyStars cat={cat} />}
       {cat && mode === 'solar' && showLines && <ConstellationLines cat={cat} />}
     </group>

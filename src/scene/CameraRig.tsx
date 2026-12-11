@@ -152,7 +152,8 @@ export function ViewOffset() {
   const offset = useRef(0)
   useFrame(({ camera, size }, dt) => {
     const st = useStore.getState()
-    const open = st.mode === 'solar' ? st.selected != null : st.selectedStar != null
+    const open =
+      st.mode === 'solar' ? st.selected != null : st.mode === 'stars' ? st.selectedStar != null : st.selectedGalaxy != null
     const wantOffset = open && size.width > 900 ? 190 : 0
     const prevOffset = offset.current
     offset.current += (wantOffset - offset.current) * Math.min(1, dt * 5)

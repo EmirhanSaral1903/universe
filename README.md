@@ -1,6 +1,6 @@
 # universe
 
-Tarayıcıda çalışan interaktif 3B evren haritası. Şu an iki görünüm var: **Güneş Sistemi** ve **Yıldız Komşuluğu**.
+Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu** ve **Samanyolu Galaksisi**.
 
 ### Güneş Sistemi
 
@@ -18,6 +18,12 @@ Tarayıcıda çalışan interaktif 3B evren haritası. Şu an iki görünüm var
 - Parlaklıklar kameranın bulunduğu yerden hesaplanır: yıldızlar arasında uçtukça değişir
 - Tıklayınca bilgi paneli: uzaklık, tayf türü, sıcaklık, ışınım gücü, tahmini yarıçap, takımyıldız, katalog adları
 - En yakın ve en parlak yıldız listeleri
+
+### Samanyolu Galaksisi
+- yüz binlerce parçacıktan oluşan çubuklu sarmal galaksi modeli: şişkinlik, çubuk, dört ana kol, Orion Kolu,
+  HII bölgeleri ve toz şeritleri; galaktik koordinat sistemine göre doğru yönde (1 birim = 100 ışık yılı)
+- Kollar Reid ve ark. (2019) maser ölçümlerine dayalı log-sarmallardır; gözlenemeyen uzak taraf görsel olarak tamamlanmıştır
+- Güneş'in konumu, Sagittarius A*, bulutsular, kümeler ve Macellan Bulutları tıklanabilir
 
 Türkçe / İngilizce arayüz.
 
@@ -60,4 +66,5 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Gezegen dokuları: [Solar System Scope](https://www.solarsystemscope.com/textures/) — CC BY 4.0
 - Yıldız kataloğu: [HYG Database v4.1](https://github.com/astronexus/HYG-Database) — CC BY-SA 4.0
   (`public/data/stars.json` bu verinin türevidir ve aynı lisansla paylaşılır)
+- Sarmal kol modeli: Reid ve ark. 2019, ApJ 885, 131; Güneş–merkez uzaklığı: GRAVITY 2019
 - Takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial) — BSD-3-Clause

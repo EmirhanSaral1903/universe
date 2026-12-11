@@ -18,7 +18,7 @@ export const clock = { jd: dateToJD(new Date()) }
 /** Sahnedeki cisimlerin 3B nesneleri (kamera takibi için) */
 export const registry = new Map<string, Object3D>()
 
-export type Mode = 'solar' | 'stars'
+export type Mode = 'solar' | 'stars' | 'galaxy'
 
 interface State {
   lang: Lang
@@ -28,6 +28,9 @@ interface State {
   /** Yıldız haritasında seçili yıldızın katalog indeksi */
   selectedStar: number | null
   selectStar: (i: number | null) => void
+  /** Galaksi görünümünde seçili nesne */
+  selectedGalaxy: string | null
+  selectGalaxy: (id: string | null) => void
   showConstellations: boolean
   toggleConstellations: () => void
   selected: string | null
@@ -56,9 +59,11 @@ const initialLang = (localStorage.getItem('lang') as Lang) || (navigator.languag
 export const useStore = create<State>((set) => ({
   lang: initialLang,
   mode: 'solar',
-  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null })),
+  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedGalaxy: null })),
   selectedStar: null,
   selectStar: (selectedStar) => set({ selectedStar }),
+  selectedGalaxy: null,
+  selectGalaxy: (selectedGalaxy) => set({ selectedGalaxy }),
   showConstellations: false,
   toggleConstellations: () => set((s) => ({ showConstellations: !s.showConstellations })),
   selected: null,
@@ -83,7 +88,7 @@ export const useStore = create<State>((set) => ({
   setSpeed: (speedIndex) => set({ speedIndex }),
   toggleOrbits: () => set((s) => ({ showOrbits: !s.showOrbits })),
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
-  goHome: () => set((s) => ({ selected: null, selectedStar: null, homeTick: s.homeTick + 1 })),
+  goHome: () => set((s) => ({ selected: null, selectedStar: null, selectedGalaxy: null, homeTick: s.homeTick + 1 })),
 }))
 
 /** Simülasyonun saniyedeki gün cinsinden hızı (yön dahil, duraklatılmışsa 0) */

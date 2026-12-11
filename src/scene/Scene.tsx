@@ -10,6 +10,7 @@ import { AsteroidBelt } from './AsteroidBelt'
 import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
+import { GalaxyMap } from './GalaxyMap'
 import { StarMap } from './StarMap'
 import { Starfield } from './Starfield'
 import { Sun } from './Sun'
@@ -58,8 +59,10 @@ export function Scene() {
           <Orbits />
           <AsteroidBelt />
         </>
-      ) : (
+      ) : mode === 'stars' ? (
         <StarMap />
+      ) : (
+        <GalaxyMap />
       )}
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />
