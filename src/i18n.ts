@@ -5,6 +5,11 @@ const dict = {
   subtitle: { tr: 'Güneş Sistemi', en: 'Solar System' },
   orbits: { tr: 'Yörüngeler', en: 'Orbits' },
   labels: { tr: 'Etiketler', en: 'Labels' },
+  realScale: { tr: 'Gerçek ölçek', en: 'Real scale' },
+  realNote: {
+    tr: 'Gerçek ölçek: uzaklıklar ve boyutlar birbiriyle orantılı. Gezegenler bu uzaklıktan görünemeyecek kadar küçük — birini seçip yaklaşın.',
+    en: 'Real scale: distances and sizes are proportional. Planets are far too small to see from here — select one to fly in.',
+  },
   overview: { tr: 'Genel bakış', en: 'Overview' },
   close: { tr: 'Kapat', en: 'Close' },
   today: { tr: 'Bugün', en: 'Today' },

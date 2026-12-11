@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 const vertex = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   attribute float size;
   attribute vec3 color;
   varying vec3 vColor;
@@ -11,11 +13,14 @@ const vertex = /* glsl */ `
     vColor = color;
     gl_PointSize = size * uPixelRatio;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
   }
 `
 const fragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
   varying vec3 vColor;
   void main() {
+    #include <logdepthbuf_fragment>
     float d = length(gl_PointCoord - 0.5);
     float a = smoothstep(0.5, 0.0, d);
     a = a * a;

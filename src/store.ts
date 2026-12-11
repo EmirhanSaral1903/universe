@@ -27,6 +27,8 @@ interface State {
   showOrbits: boolean
   showLabels: boolean
   homeTick: number
+  realScale: boolean
+  toggleScale: () => void
   ready: boolean
   setReady: () => void
   setLang: (l: Lang) => void
@@ -50,6 +52,8 @@ export const useStore = create<State>((set) => ({
   showOrbits: true,
   showLabels: true,
   homeTick: 0,
+  realScale: false,
+  toggleScale: () => set((s) => ({ realScale: !s.realScale })),
   ready: false,
   setReady: () => set({ ready: true }),
   setLang: (lang) => {

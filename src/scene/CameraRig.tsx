@@ -3,11 +3,22 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { BODY_MAP } from '../data/bodies'
-import { visualRadius } from '../lib/orbit'
+import { effectiveRadius, view } from '../lib/scale'
 import { registry, useStore } from '../store'
 
 export const HOME_POSITION = new THREE.Vector3(0, 170, 360)
+/** Gerçek ölçekte genel bakış: tüm gezegen yörüngeleri (Neptün ≈ 3000 birim) görünür */
+const HOME_REAL = new THREE.Vector3(0, 1500, 3200)
 const ORIGIN = new THREE.Vector3()
+const home = new THREE.Vector3()
+
+/** Seçilen cisme uçuş uzaklığı; o anki ölçekteki yarıçapa göre */
+function focusDistance(id: string) {
+  const body = BODY_MAP[id]
+  const r = effectiveRadius(body)
+  const minVisual = body.kind === 'moon' ? 0.7 : body.kind === 'planet' ? 3 : 0
+  return Math.max(r * (body.kind === 'star' ? 5.7 : body.kind === 'moon' ? 6 : 5.5), minVisual * (1 - view.s))
+}
 
 const target = new THREE.Vector3()
 const desired = new THREE.Vector3()
@@ -26,15 +37,16 @@ export function CameraRig() {
   const prev = useRef(new THREE.Vector3())
   const needInit = useRef(false)
   const flyDir = useRef(new THREE.Vector3(0, 0.4, 1).normalize())
+  const lastRadius = useRef(1)
 
   useEffect(() => {
     if (!selected) {
       if (mode.current !== 'home') mode.current = 'idle'
       return
     }
-    const body = BODY_MAP[selected]
     needInit.current = true
-    flyDist.current = body.kind === 'star' ? 34 : body.kind === 'moon' ? Math.max(visualRadius(body) * 6, 0.7) : Math.max(visualRadius(body) * 5.5, 3)
+    flyDist.current = focusDistance(selected)
+    lastRadius.current = effectiveRadius(BODY_MAP[selected])
     mode.current = 'fly'
   }, [selected])
 
@@ -42,8 +54,18 @@ export function CameraRig() {
     if (homeTick > 0) mode.current = 'home'
   }, [homeTick])
 
+  // Ölçek değişince hiçbir şey seçili değilse o ölçeğin genel görünümüne git
+  const realScale = useStore((s) => s.realScale)
+  const firstScale = useRef(true)
+  useEffect(() => {
+    if (firstScale.current) return void (firstScale.current = false)
+    if (!useStore.getState().selected) mode.current = 'home'
+  }, [realScale])
+
   const offset = useRef(0)
 
+  // Öncelik 0.5: tüm cisimlerin konumları (öncelik 0) güncellendikten sonra,
+  // EffectComposer'ın çizimi (öncelik 1) öncesinde çalışır.
   useFrame(({ camera, size }, dt) => {
     // Bilgi paneli açıkken görüntü merkezini sola kaydır (gezegen panelin arkasında kalmasın)
     const wantOffset = selected && size.width > 900 ? 190 : 0
@@ -59,16 +81,33 @@ export function CameraRig() {
     if (!controls) return
     const k = 1 - Math.pow(0.025, Math.min(dt, 0.1))
 
+    // Yakınlaşma sınırı: cismin yüzeyine girilmesin
+    controls.minDistance = selected ? effectiveRadius(BODY_MAP[selected]) * 1.25 : 0.001
+
     if (mode.current === 'home') {
+      home.lerpVectors(HOME_POSITION, HOME_REAL, view.s)
       controls.target.lerp(ORIGIN, k)
-      camera.position.lerp(HOME_POSITION, k)
-      if (camera.position.distanceTo(HOME_POSITION) < 0.5) mode.current = 'idle'
+      camera.position.lerp(home, k)
+      if (camera.position.distanceTo(home) < 0.002 * home.length()) mode.current = 'idle'
       return
     }
 
     const obj = selected ? registry.get(selected) : null
     if (!obj) return
+    // Bu karede güncellenmiş konumu kullan (gerçek ölçekte gezegen bir karede kendi yarıçapının
+    // onlarca katı yol alır; bir karelik gecikme bile cismi ekran merkezinden kaydırır)
+    obj.updateWorldMatrix(true, false)
     obj.getWorldPosition(target)
+
+    // Ölçek değişirken cisim ekranda aynı büyüklükte kalsın: kamera uzaklığı yarıçapla orantılı
+    const rNow = effectiveRadius(BODY_MAP[selected!])
+    if (rNow !== lastRadius.current) {
+      const ratio = rNow / lastRadius.current
+      lastRadius.current = rNow
+      flyDist.current *= ratio
+      dir.subVectors(camera.position, controls.target).multiplyScalar(ratio)
+      camera.position.copy(controls.target).add(dir)
+    }
     if (needInit.current) {
       prev.current.copy(target)
       needInit.current = false
@@ -102,7 +141,7 @@ export function CameraRig() {
     } else if (mode.current === 'follow') {
       controls.target.copy(target)
     }
-  })
+  }, 0.5)
 
   return null
 }

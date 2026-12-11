@@ -6,7 +6,7 @@ import { SPEEDS, clock, useStore } from '../store'
 
 export function TopBar() {
   const t = useT()
-  const { lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome } = useStore()
+  const { lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale } = useStore()
   return (
     <>
       <div className="brand">
@@ -14,6 +14,7 @@ export function TopBar() {
         <span>{t('subtitle')}</span>
       </div>
       <div className="panel toolbar">
+        <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>
         <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
@@ -22,6 +23,7 @@ export function TopBar() {
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
         </div>
       </div>
+      {realScale && <div className="panel note">{t('realNote')}</div>}
     </>
   )
 }

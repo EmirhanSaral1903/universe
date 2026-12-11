@@ -4,11 +4,14 @@ import { useCursor, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { BODY_MAP } from '../data/bodies'
 import { visualRadius } from '../lib/orbit'
+import { effectiveRadius } from '../lib/scale'
 import { TEXTURES } from '../lib/textures'
 import { registry, useStore } from '../store'
 import { Label } from './Label'
 
 const vertex = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   varying vec3 vPos;
   varying vec2 vUv;
   varying vec3 vNormalV;
@@ -20,10 +23,12 @@ const vertex = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vViewPos = mv.xyz;
     gl_Position = projectionMatrix * mv;
+    #include <logdepthbuf_vertex>
   }
 `
 
 const fragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
   uniform float uTime;
   uniform sampler2D uMap;
   varying vec2 vUv;
@@ -52,6 +57,7 @@ const fragment = /* glsl */ `
   }
 
   void main() {
+    #include <logdepthbuf_fragment>
     vec3 p = normalize(vPos);
     float t = uTime * 0.04;
     float warp = fbm(p * 3.0 + vec3(t));
@@ -111,12 +117,15 @@ export function Sun() {
     return () => void registry.delete('sun')
   }, [])
 
+  const inner = useRef<THREE.Group>(null!)
   useFrame((_, dt) => {
     mat.current.uniforms.uTime.value += dt
+    inner.current.scale.setScalar(effectiveRadius(body) / r)
   })
 
   return (
     <group ref={group}>
+      <group ref={inner}>
       <mesh
         onClick={(e) => { e.stopPropagation(); select('sun') }}
         onPointerOver={(e) => { e.stopPropagation(); setHover(true) }}
@@ -128,6 +137,7 @@ export function Sun() {
       <sprite scale={[r * 7, r * 7, 1]}>
         <spriteMaterial map={glow} blending={THREE.AdditiveBlending} depthWrite={false} transparent opacity={0.9} />
       </sprite>
+      </group>
       <pointLight intensity={2.6} decay={0} distance={0} color="#fff4e0" />
       <Label body={body} radius={r} />
     </group>

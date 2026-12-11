@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import type { Body, OrbitalElements } from '../data/bodies'
+import { sceneDistance } from './scale'
 
 export const DEG = Math.PI / 180
 export const AU_KM = 149_597_870.7
@@ -74,9 +75,10 @@ export function orbitPathAU(el: OrbitalElements, jd: number, segments = 360) {
 // Gerçek ölçekte gezegenler görünmez; mesafeler ve yarıçaplar sıkıştırılır.
 export const visualDistance = (au: number) => 40 * Math.pow(au, 0.6)
 
+/** AU cinsinden konumu o anki ölçekte (görsel/gerçek) sahne konumuna çevirir */
 export function toVisual(vAU: Vector3, out = new Vector3()) {
   const r = vAU.length()
-  return out.copy(vAU).multiplyScalar(r > 0 ? visualDistance(r) / r : 0)
+  return out.copy(vAU).multiplyScalar(r > 0 ? sceneDistance(r) / r : 0)
 }
 
 export function visualRadius(body: Body) {

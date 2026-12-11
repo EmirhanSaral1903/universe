@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { BODIES, BODY_MAP, type Body } from '../data/bodies'
 import { DEG, heliocentric, moonVisualDistance, poleToScene, toVisual, visualRadius } from '../lib/orbit'
 import { ephemerisSemiMajorKm, moonOrbitPathKm, moonPositionKm } from '../lib/moonPosition'
+import { effectiveRadius, moonScaleFactor } from '../lib/scale'
 import { requestMoonTexture } from '../lib/moonTextures'
 import { TEXTURES, uranusRingTexture, type TextureKey } from '../lib/textures'
 import { clock, registry, simDaysPerSecond, useStore } from '../store'
@@ -59,6 +60,8 @@ function Surface({ id }: { id: string }) {
 
 // ---- Dünya'nın gece yüzündeki şehir ışıkları ----
 const nightVertex = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vW;
@@ -68,14 +71,17 @@ const nightVertex = /* glsl */ `
     vec4 w = modelMatrix * vec4(position, 1.0);
     vW = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w;
+    #include <logdepthbuf_vertex>
   }
 `
 const nightFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
   uniform sampler2D uMap;
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vW;
   void main() {
+    #include <logdepthbuf_fragment>
     float d = dot(normalize(vN), normalize(-vW)); // Güneş orijinde
     float night = smoothstep(0.12, -0.18, d);
     vec3 c = texture2D(uMap, vUv).rgb;
@@ -119,19 +125,21 @@ function SaturnRing({ radius }: { radius: number }) {
 function MoonOrbitLine({ moon }: { moon: Body }) {
   const show = useStore((s) => s.showOrbits)
   const active = useStore((s) => s.selected === moon.id || s.selected === moon.parent)
-  // Yörünge şekli yıllar içinde yavaş değişir; çizgi bir kez hesaplanır.
-  const points = useMemo(() => {
-    const k = moonScale(moon)
-    return moonOrbitPathKm(moon.id, clock.jd).map((p) => p.multiplyScalar(k))
-  }, [moon])
+  const group = useRef<THREE.Group>(null)
+  // Yörünge şekli yıllar içinde yavaş değişir; çizgi km cinsinden bir kez hesaplanır, ölçek grupla verilir.
+  const points = useMemo(() => moonOrbitPathKm(moon.id, clock.jd), [moon])
+  const vf = useMemo(() => moonVisualFactor(moon), [moon])
+  useFrame(() => group.current?.scale.setScalar(moonScaleFactor(vf)))
   if (!show) return null
   return (
-    <Line points={points} color={moon.color} lineWidth={1} transparent opacity={active ? 0.45 : 0.18} depthWrite={false} />
+    <group ref={group} scale={moonScaleFactor(vf)}>
+      <Line points={points} color={moon.color} lineWidth={1} transparent opacity={active ? 0.45 : 0.18} depthWrite={false} />
+    </group>
   )
 }
 
-/** Gerçek uydu uzaklığını (km) görsel ölçeğe çeviren katsayı; dış merkezlilik korunur. */
-function moonScale(moon: Body) {
+/** Görsel ölçekte uydu uzaklığını (km) sahne birimine çeviren katsayı; dış merkezlilik korunur. */
+function moonVisualFactor(moon: Body) {
   return moonVisualDistance(moon, BODY_MAP[moon.parent!]) / ephemerisSemiMajorKm(moon.id)
 }
 
@@ -154,7 +162,8 @@ export function Planet({ body }: { body: Body }) {
   useCursor(hover)
 
   const moons = useMemo(() => BODIES.filter((b) => b.parent === body.id), [body.id])
-  const scale = useMemo(() => (body.parent ? moonScale(body) : 0), [body])
+  const vf = useMemo(() => (body.parent ? moonVisualFactor(body) : 0), [body])
+  const tilt = useRef<THREE.Group>(null!)
   // Dönme ekseni: IAU kutup yönü (gezegenler) ya da basit eğiklik (uydular)
   const orientation = useMemo(() => {
     const q = new THREE.Quaternion()
@@ -174,17 +183,19 @@ export function Planet({ body }: { body: Body }) {
       heliocentric(body.elements, clock.jd, tmp)
       toVisual(tmp, g.position)
     } else if (body.moonOrbit) {
-      moonPositionKm(body.id, clock.jd, g.position).multiplyScalar(scale)
+      moonPositionKm(body.id, clock.jd, g.position).multiplyScalar(moonScaleFactor(vf))
       // Kütleçekimsel kilit: dokunun 0° boylamı (+X) gezegene bakar
       if (body.tidallyLocked) spin.current.rotation.y = Math.atan2(-g.position.z, g.position.x) + Math.PI
     }
+    // Gerçek/görsel ölçek: geometri görsel yarıçapla kurulur, grup ölçeğiyle küçültülür
+    tilt.current.scale.setScalar(effectiveRadius(body) / r)
     if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
     if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
   })
 
   return (
     <group ref={group}>
-      <group quaternion={orientation}>
+      <group ref={tilt} quaternion={orientation}>
         <mesh
           ref={spin}
           scale={body.shape ?? 1}
