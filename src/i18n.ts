@@ -28,6 +28,7 @@ const dict = {
   moons: { tr: 'Bilinen uydu', en: 'Known moons' },
   tilt: { tr: 'Eksen eğikliği', en: 'Axial tilt' },
   now: { tr: 'Şu an (simülasyon tarihinde)', en: 'Now (at simulation date)' },
+  nowPlanet: { tr: 'Gezegenine uzaklık', en: 'Distance to planet' },
   nowSun: { tr: 'Güneş’e uzaklık', en: 'Distance to Sun' },
   nowEarth: { tr: 'Dünya’ya uzaklık', en: 'Distance to Earth' },
   lightTime: { tr: 'Işık süresi (Dünya’dan)', en: 'Light time (from Earth)' },

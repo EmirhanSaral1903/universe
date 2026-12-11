@@ -20,7 +20,7 @@ function elementsAt(el: OrbitalElements, jd: number) {
   }
 }
 
-function solveKepler(M: number, e: number) {
+export function solveKepler(M: number, e: number) {
   let E = M + e * Math.sin(M)
   for (let i = 0; i < 8; i++) {
     const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
@@ -31,13 +31,16 @@ function solveKepler(M: number, e: number) {
 }
 
 /** Ekliptik koordinatları (AU) three.js uzayına çevirir: ekliptik düzlem = XZ, kuzey = +Y */
-function eclToScene(x: number, y: number, z: number, out: Vector3) {
+export function eclToScene(x: number, y: number, z: number, out: Vector3) {
   return out.set(x, z, -y)
 }
 
 function positionFromE(k: ReturnType<typeof elementsAt>, E: number, out: Vector3) {
-  const { a, e, I, peri, node } = k
-  const w = peri - node
+  return keplerPoint(k.a, k.e, k.I, k.node, k.peri - k.node, E, out)
+}
+
+/** Eksantrik anomaliden ekliptik konum (sahne eksenlerinde). Açılar radyan: I eğiklik, node düğüm boylamı, w periapsis argümanı. */
+export function keplerPoint(a: number, e: number, I: number, node: number, w: number, E: number, out: Vector3) {
   const xp = a * (Math.cos(E) - e)
   const yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
   const cw = Math.cos(w), sw = Math.sin(w)
@@ -92,17 +95,13 @@ export function moonVisualDistance(moon: Body, parent: Body) {
   return visualRadius(parent) * (1.4 + 1.25 * Math.log(ratio))
 }
 
-export function moonAngle(moon: Body, jd: number) {
-  const o = moon.moonOrbit!
-  return ((jd - J2000) / o.periodDays) * Math.PI * 2 + o.phase
-}
+/** J2000 ekliptik eğikliği */
+export const OBLIQUITY = 23.4392911 * DEG
 
-/** Uydunun gezegene göre yerel konumu (yörünge düzlemi eğikliğiyle). Eğiklik > 90° ise ters yönde dolanır. */
-export function moonLocalPosition(angle: number, distance: number, inclinationDeg: number, out = new Vector3()) {
-  const inc = inclinationDeg * DEG
-  return out.set(
-    Math.cos(angle) * distance,
-    Math.sin(angle) * Math.sin(inc) * distance,
-    -Math.sin(angle) * Math.cos(inc) * distance,
-  )
+/** Ekvatoral (ICRF) RA/Dec kutup yönünü sahne eksenlerine çevirir. */
+export function poleToScene(raDeg: number, decDeg: number, out = new Vector3()) {
+  const ra = raDeg * DEG, dec = decDeg * DEG
+  const xe = Math.cos(dec) * Math.cos(ra), ye = Math.cos(dec) * Math.sin(ra), ze = Math.sin(dec)
+  const c = Math.cos(OBLIQUITY), s = Math.sin(OBLIQUITY)
+  return eclToScene(xe, c * ye + s * ze, -s * ye + c * ze, out).normalize()
 }

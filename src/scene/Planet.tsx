@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { Line, useCursor, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { BODIES, BODY_MAP, type Body } from '../data/bodies'
-import { DEG, heliocentric, moonAngle, moonLocalPosition, moonVisualDistance, toVisual, visualRadius } from '../lib/orbit'
+import { DEG, heliocentric, moonVisualDistance, poleToScene, toVisual, visualRadius } from '../lib/orbit'
+import { ephemerisSemiMajorKm, moonOrbitPathKm, moonPositionKm } from '../lib/moonPosition'
 import { requestMoonTexture } from '../lib/moonTextures'
 import { TEXTURES, uranusRingTexture, type TextureKey } from '../lib/textures'
 import { clock, registry, simDaysPerSecond, useStore } from '../store'
@@ -118,15 +119,20 @@ function SaturnRing({ radius }: { radius: number }) {
 function MoonOrbitLine({ moon }: { moon: Body }) {
   const show = useStore((s) => s.showOrbits)
   const active = useStore((s) => s.selected === moon.id || s.selected === moon.parent)
+  // Yörünge şekli yıllar içinde yavaş değişir; çizgi bir kez hesaplanır.
   const points = useMemo(() => {
-    const d = moonVisualDistance(moon, BODY_MAP[moon.parent!])
-    const inc = moon.moonOrbit!.inclinationDeg
-    return Array.from({ length: 129 }, (_, i) => moonLocalPosition((i / 128) * Math.PI * 2, d, inc))
+    const k = moonScale(moon)
+    return moonOrbitPathKm(moon.id, clock.jd).map((p) => p.multiplyScalar(k))
   }, [moon])
   if (!show) return null
   return (
     <Line points={points} color={moon.color} lineWidth={1} transparent opacity={active ? 0.45 : 0.18} depthWrite={false} />
   )
+}
+
+/** Gerçek uydu uzaklığını (km) görsel ölçeğe çeviren katsayı; dış merkezlilik korunur. */
+function moonScale(moon: Body) {
+  return moonVisualDistance(moon, BODY_MAP[moon.parent!]) / ephemerisSemiMajorKm(moon.id)
 }
 
 function MoonSlot({ moon }: { moon: Body }) {
@@ -148,12 +154,14 @@ export function Planet({ body }: { body: Body }) {
   useCursor(hover)
 
   const moons = useMemo(() => BODIES.filter((b) => b.parent === body.id), [body.id])
-  const equatorialMoons = moons.filter((m) => m.moonOrbit!.frame === 'equatorial')
-  const eclipticMoons = moons.filter((m) => m.moonOrbit!.frame === 'ecliptic')
-  const moonDist = useMemo(
-    () => (body.parent ? moonVisualDistance(body, BODY_MAP[body.parent]) : 0),
-    [body],
-  )
+  const scale = useMemo(() => (body.parent ? moonScale(body) : 0), [body])
+  // Dönme ekseni: IAU kutup yönü (gezegenler) ya da basit eğiklik (uydular)
+  const orientation = useMemo(() => {
+    const q = new THREE.Quaternion()
+    if (body.pole) q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), poleToScene(body.pole[0], body.pole[1]))
+    else q.setFromEuler(new THREE.Euler(0, 0, body.tiltDeg * DEG))
+    return q
+  }, [body])
 
   useEffect(() => {
     registry.set(body.id, group.current)
@@ -166,10 +174,9 @@ export function Planet({ body }: { body: Body }) {
       heliocentric(body.elements, clock.jd, tmp)
       toVisual(tmp, g.position)
     } else if (body.moonOrbit) {
-      const a = moonAngle(body, clock.jd)
-      moonLocalPosition(a, moonDist, body.moonOrbit.inclinationDeg, g.position)
-      // Kütleçekimsel kilit: hep aynı yüz gezegene bakar
-      if (body.tidallyLocked) spin.current.rotation.y = a + Math.PI
+      moonPositionKm(body.id, clock.jd, g.position).multiplyScalar(scale)
+      // Kütleçekimsel kilit: dokunun 0° boylamı (+X) gezegene bakar
+      if (body.tidallyLocked) spin.current.rotation.y = Math.atan2(-g.position.z, g.position.x) + Math.PI
     }
     if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
     if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
@@ -177,7 +184,7 @@ export function Planet({ body }: { body: Body }) {
 
   return (
     <group ref={group}>
-      <group rotation={[0, 0, body.tiltDeg * DEG]}>
+      <group quaternion={orientation}>
         <mesh
           ref={spin}
           scale={body.shape ?? 1}
@@ -195,10 +202,9 @@ export function Planet({ body }: { body: Body }) {
         )}
         {body.ring === 'saturn' && <SaturnRing radius={r} />}
         {body.ring === 'uranus' && <Ring inner={r * 1.6} outer={r * 2.05} texture={uranusRingTexture()} />}
-        {/* Uyduların çoğu gezegenin ekvator düzleminde dolanır */}
-        {equatorialMoons.map((m) => <MoonSlot key={m.id} moon={m} />)}
       </group>
-      {eclipticMoons.map((m) => <MoonSlot key={m.id} moon={m} />)}
+      {/* Uydu konumları ekliptik çerçevede hesaplanır; gezegen ekseninden bağımsızdır */}
+      {moons.map((m) => <MoonSlot key={m.id} moon={m} />)}
       <Label body={body} radius={r} />
     </group>
   )

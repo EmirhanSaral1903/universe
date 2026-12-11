@@ -3,6 +3,7 @@ import { Vector3 } from 'three'
 import { BODIES, BODY_MAP, type Body, type Lang } from '../data/bodies'
 import { useT } from '../i18n'
 import { AU_KM, heliocentric } from '../lib/orbit'
+import { moonPositionKm } from '../lib/moonPosition'
 import { clock, useStore } from '../store'
 
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }
@@ -20,12 +21,13 @@ function sci(n: number, fmt: (n: number, d?: number) => string) {
 
 const earthPos = new Vector3()
 const bodyPos = new Vector3()
+const moonPos = new Vector3()
 
 /** Simülasyon tarihindeki anlık uzaklıklar (km) */
 function liveDistances(body: Body) {
   const earth = BODY_MAP.earth.elements!
   heliocentric(earth, clock.jd, earthPos)
-  if (body.id === 'sun') return { sun: null, earth: earthPos.length() * AU_KM }
+  if (body.id === 'sun') return { sun: null, earth: earthPos.length() * AU_KM, planet: null }
   // Uydular için ebeveyn gezegenin konumu kullanılır (uydu–gezegen mesafesi bu ölçekte ihmal edilebilir)
   const host = body.parent ? BODY_MAP[body.parent] : body
   if (!host.elements) return null
@@ -33,6 +35,7 @@ function liveDistances(body: Body) {
   return {
     sun: bodyPos.length() * AU_KM,
     earth: host.id === 'earth' ? null : bodyPos.distanceTo(earthPos) * AU_KM,
+    planet: body.parent ? moonPositionKm(body.id, clock.jd, moonPos).length() : null,
   }
 }
 
@@ -109,6 +112,12 @@ export function InfoPanel() {
         <section className="live">
           <h3>{t('now')}</h3>
           <dl className="stats">
+            {live.planet != null && (
+              <div>
+                <dt>{t('nowPlanet')}</dt>
+                <dd>{fmt(live.planet)} km</dd>
+              </div>
+            )}
             {live.sun != null && (
               <div>
                 <dt>{t('nowSun')}</dt>

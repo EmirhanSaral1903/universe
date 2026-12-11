@@ -1,6 +1,7 @@
 // Fiziksel veriler: NASA Planetary Fact Sheet.
 import { MOONS } from './moons'
 
+// Kutup yönleri: IAU WGCCRE 2015 (Archinal ve ark. 2018), J2000 değerleri.
 // Yörünge elemanları: JPL "Approximate Positions of the Planets" (Standish), 1800–2050 tablosu.
 
 export type Lang = 'tr' | 'en'
@@ -21,15 +22,14 @@ export interface Body {
   radiusKm: number
   elements?: OrbitalElements
   parent?: string
-  /** Uydular için yörünge bilgisi. frame: yörüngenin gezegenin ekvator düzleminde mi, ekliptikte mi olduğu */
+  /** Uydular için yörünge bilgisi (konumlar src/lib/moonPosition.ts ile hesaplanır) */
   moonOrbit?: {
     semiMajorKm: number
     periodDays: number
-    inclinationDeg: number
-    phase: number
-    frame: 'equatorial' | 'ecliptic'
     retrograde?: boolean
   }
+  /** Kuzey dönme kutbu (IAU, ICRF): [sağ açıklık, dik açıklık] derece */
+  pole?: [number, number]
   /** Düzensiz cisimler için eksen ölçekleri (Phobos, Deimos) */
   shape?: [number, number, number]
   tiltDeg: number
@@ -58,6 +58,7 @@ const el = (
 const BASE: Body[] = [
   {
     id: 'sun',
+    pole: [286.13, 63.87],
     kind: 'star',
     name: { tr: 'Güneş', en: 'Sun' },
     type: { tr: 'G2V sarı cüce yıldız', en: 'G2V yellow dwarf star' },
@@ -85,6 +86,7 @@ const BASE: Body[] = [
   },
   {
     id: 'mercury',
+    pole: [281.01, 61.42],
     kind: 'planet',
     name: { tr: 'Merkür', en: 'Mercury' },
     type: { tr: 'Karasal gezegen', en: 'Terrestrial planet' },
@@ -114,6 +116,7 @@ const BASE: Body[] = [
   },
   {
     id: 'venus',
+    pole: [272.76, 67.16],
     kind: 'planet',
     name: { tr: 'Venüs', en: 'Venus' },
     type: { tr: 'Karasal gezegen', en: 'Terrestrial planet' },
@@ -144,6 +147,7 @@ const BASE: Body[] = [
   },
   {
     id: 'earth',
+    pole: [0, 90],
     kind: 'planet',
     name: { tr: 'Dünya', en: 'Earth' },
     type: { tr: 'Karasal gezegen', en: 'Terrestrial planet' },
@@ -175,6 +179,7 @@ const BASE: Body[] = [
   },
   {
     id: 'mars',
+    pole: [317.68, 52.89],
     kind: 'planet',
     name: { tr: 'Mars', en: 'Mars' },
     type: { tr: 'Karasal gezegen', en: 'Terrestrial planet' },
@@ -205,6 +210,7 @@ const BASE: Body[] = [
   },
   {
     id: 'jupiter',
+    pole: [268.06, 64.5],
     kind: 'planet',
     name: { tr: 'Jüpiter', en: 'Jupiter' },
     type: { tr: 'Gaz devi', en: 'Gas giant' },
@@ -235,6 +241,7 @@ const BASE: Body[] = [
   },
   {
     id: 'saturn',
+    pole: [40.59, 83.54],
     kind: 'planet',
     name: { tr: 'Satürn', en: 'Saturn' },
     type: { tr: 'Gaz devi', en: 'Gas giant' },
@@ -266,6 +273,7 @@ const BASE: Body[] = [
   },
   {
     id: 'uranus',
+    pole: [257.31, -15.18],
     kind: 'planet',
     name: { tr: 'Uranüs', en: 'Uranus' },
     type: { tr: 'Buz devi', en: 'Ice giant' },
@@ -297,6 +305,7 @@ const BASE: Body[] = [
   },
   {
     id: 'neptune',
+    pole: [299.36, 43.46],
     kind: 'planet',
     name: { tr: 'Neptün', en: 'Neptune' },
     type: { tr: 'Buz devi', en: 'Ice giant' },

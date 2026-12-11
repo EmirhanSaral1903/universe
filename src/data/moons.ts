@@ -1,8 +1,6 @@
 // Büyük uydular. Fiziksel ve yörünge verileri: NASA Solar System Exploration / JPL Planetary Satellite Physical Parameters.
-// Not: Uyduların yörüngedeki başlangıç konumları (phase) temsilidir; gerçek efemeris değildir.
+// Konumlar src/lib/moonPosition.ts ile hesaplanır (Ay: analitik seri, diğerleri: JPL Horizons elemanları).
 import type { Body, L, Lang } from './bodies'
-
-type Frame = 'equatorial' | 'ecliptic'
 
 const PARENT: Record<string, { tr: string; en: string }> = {
   earth: { tr: 'Dünya’nın', en: 'Earth' },
@@ -21,10 +19,7 @@ interface MoonSpec {
   radiusKm: number
   semiMajorKm: number
   periodDays: number
-  inclinationDeg?: number
-  frame?: Frame
   retrograde?: boolean
-  phase: number
   massKg: number
   gravity: number
   meanTempC: number
@@ -46,9 +41,6 @@ function moon(m: MoonSpec): Body {
     moonOrbit: {
       semiMajorKm: m.semiMajorKm,
       periodDays: m.periodDays,
-      inclinationDeg: m.inclinationDeg ?? 0,
-      phase: m.phase,
-      frame: m.frame ?? 'equatorial',
       retrograde: m.retrograde,
     },
     tiltDeg: 0,
@@ -73,7 +65,7 @@ export const MOONS: Body[] = [
   {
     ...moon({
       id: 'moon', parent: 'earth', name: { tr: 'Ay', en: 'Moon' }, color: '#cfcfcf',
-      radiusKm: 1737.4, semiMajorKm: 384400, periodDays: 27.3217, inclinationDeg: 5.14, frame: 'ecliptic', phase: 2.1,
+      radiusKm: 1737.4, semiMajorKm: 384400, periodDays: 27.3217,
       massKg: 7.35e22, gravity: 1.62, meanTempC: -20,
       description: {
         tr: 'Dünya’nın tek doğal uydusu ve Güneş Sistemi’nin beşinci büyük uydusudur. Büyük olasılıkla yaklaşık 4,5 milyar yıl önce Dünya ile Mars büyüklüğünde bir cismin çarpışmasıyla oluştu.',
@@ -99,7 +91,7 @@ export const MOONS: Body[] = [
   // ---------- Mars ----------
   moon({
     id: 'phobos', parent: 'mars', name: { tr: 'Phobos', en: 'Phobos' }, color: '#a08c7a',
-    radiusKm: 11.08, semiMajorKm: 9376, periodDays: 0.31891, inclinationDeg: 1.08, phase: 0.4,
+    radiusKm: 11.08, semiMajorKm: 9376, periodDays: 0.31891,
     massKg: 1.0659e16, gravity: 0.0057, meanTempC: -40, shape: [1, 0.82, 0.7],
     description: {
       tr: 'Mars’ın iki uydusundan büyük ve içteki olanıdır. Düzensiz, patates biçimli bir cisimdir; yakalanmış bir asteroit ya da eski bir çarpışmanın kalıntısı olabilir.',
@@ -120,7 +112,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'deimos', parent: 'mars', name: { tr: 'Deimos', en: 'Deimos' }, color: '#b3a08c',
-    radiusKm: 6.2, semiMajorKm: 23463, periodDays: 1.263, inclinationDeg: 1.79, phase: 3.3,
+    radiusKm: 6.2, semiMajorKm: 23463, periodDays: 1.263,
     massKg: 1.4762e15, gravity: 0.003, meanTempC: -40, shape: [1, 0.8, 0.72],
     description: {
       tr: 'Mars’ın küçük ve dıştaki uydusudur. Yüzeyi kalın bir toz (regolit) tabakasıyla örtülü olduğu için Phobos’tan daha pürüzsüz görünür.',
@@ -141,7 +133,7 @@ export const MOONS: Body[] = [
   // ---------- Jüpiter (Galileo uyduları) ----------
   moon({
     id: 'io', parent: 'jupiter', name: { tr: 'Io', en: 'Io' }, color: '#e8d25a',
-    radiusKm: 1821.6, semiMajorKm: 421700, periodDays: 1.769, inclinationDeg: 0.05, phase: 0.2,
+    radiusKm: 1821.6, semiMajorKm: 421700, periodDays: 1.769,
     massKg: 8.93e22, gravity: 1.8, meanTempC: -143,
     description: {
       tr: 'Güneş Sistemi’nin volkanik olarak en etkin cismidir. Jüpiter’in kütleçekiminin yarattığı gelgit ısınması, yüzeyindeki yüzlerce aktif yanardağı besler.',
@@ -160,7 +152,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'europa', parent: 'jupiter', name: { tr: 'Europa', en: 'Europa' }, color: '#d9cdb4',
-    radiusKm: 1560.8, semiMajorKm: 671034, periodDays: 3.551, inclinationDeg: 0.47, phase: 2.0,
+    radiusKm: 1560.8, semiMajorKm: 671034, periodDays: 3.551,
     massKg: 4.8e22, gravity: 1.31, meanTempC: -160,
     description: {
       tr: 'Buzla kaplı yüzeyinin altında, Dünya’daki tüm okyanuslardan daha fazla su içerdiği düşünülen tuzlu bir okyanus bulunur. Yaşam aramak için en umut verici yerlerden biridir.',
@@ -179,7 +171,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'ganymede', parent: 'jupiter', name: { tr: 'Ganymede', en: 'Ganymede' }, color: '#a89a88',
-    radiusKm: 2634.1, semiMajorKm: 1070412, periodDays: 7.155, inclinationDeg: 0.2, phase: 4.1,
+    radiusKm: 2634.1, semiMajorKm: 1070412, periodDays: 7.155,
     massKg: 1.48e23, gravity: 1.43, meanTempC: -163,
     description: {
       tr: 'Güneş Sistemi’nin en büyük uydusudur; Merkür gezegeninden bile büyüktür. Kendi manyetik alanı olduğu bilinen tek uydudur.',
@@ -198,7 +190,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'callisto', parent: 'jupiter', name: { tr: 'Callisto', en: 'Callisto' }, color: '#7d7062',
-    radiusKm: 2410.3, semiMajorKm: 1882709, periodDays: 16.689, inclinationDeg: 0.19, phase: 5.4,
+    radiusKm: 2410.3, semiMajorKm: 1882709, periodDays: 16.689,
     massKg: 1.08e23, gravity: 1.24, meanTempC: -139,
     description: {
       tr: 'Güneş Sistemi’nde en yoğun kraterli yüzeye sahip cisimlerden biridir. Yüzeyi yaklaşık 4 milyar yıldır pek değişmemiştir.',
@@ -219,7 +211,7 @@ export const MOONS: Body[] = [
   // ---------- Satürn ----------
   moon({
     id: 'mimas', parent: 'saturn', name: { tr: 'Mimas', en: 'Mimas' }, color: '#c4c4c4',
-    radiusKm: 198.2, semiMajorKm: 185539, periodDays: 0.942, inclinationDeg: 1.57, phase: 1.1,
+    radiusKm: 198.2, semiMajorKm: 185539, periodDays: 0.942,
     massKg: 3.75e19, gravity: 0.064, meanTempC: -209,
     description: {
       tr: 'Satürn’ün büyük uydularının en küçüğü ve en içtekidir. Çapı yaklaşık 139 km olan dev Herschel kraterine sahiptir.',
@@ -238,7 +230,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'enceladus', parent: 'saturn', name: { tr: 'Enceladus', en: 'Enceladus' }, color: '#eef6fb',
-    radiusKm: 252.1, semiMajorKm: 237948, periodDays: 1.37, inclinationDeg: 0.02, phase: 3.9,
+    radiusKm: 252.1, semiMajorKm: 237948, periodDays: 1.37,
     massKg: 1.08e20, gravity: 0.113, meanTempC: -198,
     description: {
       tr: 'Güneş Sistemi’nin en parlak cisimlerinden biridir; temiz buz yüzeyi güneş ışığının neredeyse tamamını yansıtır. Güney kutbundaki çatlaklardan uzaya su buharı fışkırır.',
@@ -257,7 +249,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'rhea', parent: 'saturn', name: { tr: 'Rhea', en: 'Rhea' }, color: '#bdb8b0',
-    radiusKm: 763.8, semiMajorKm: 527108, periodDays: 4.518, inclinationDeg: 0.35, phase: 0.7,
+    radiusKm: 763.8, semiMajorKm: 527108, periodDays: 4.518,
     massKg: 2.31e21, gravity: 0.264, meanTempC: -195,
     description: {
       tr: 'Satürn’ün ikinci büyük uydusudur. Çoğunlukla su buzundan oluşan, yoğun kraterli ve soğuk bir dünyadır.',
@@ -276,7 +268,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'titan', parent: 'saturn', name: { tr: 'Titan', en: 'Titan' }, color: '#e0a850',
-    radiusKm: 2574.7, semiMajorKm: 1221870, periodDays: 15.945, inclinationDeg: 0.33, phase: 2.6,
+    radiusKm: 2574.7, semiMajorKm: 1221870, periodDays: 15.945,
     massKg: 1.345e23, gravity: 1.35, meanTempC: -179,
     atmosphere: { color: '#ffb35c', intensity: 1.4 },
     description: {
@@ -298,7 +290,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'iapetus', parent: 'saturn', name: { tr: 'Iapetus', en: 'Iapetus' }, color: '#9c8f7c',
-    radiusKm: 734.5, semiMajorKm: 3560820, periodDays: 79.32, inclinationDeg: 15.5, phase: 4.8,
+    radiusKm: 734.5, semiMajorKm: 3560820, periodDays: 79.32,
     massKg: 1.81e21, gravity: 0.223, meanTempC: -170,
     description: {
       tr: 'İki tonlu görünümüyle ünlüdür: bir yarıküresi kömür kadar koyu, diğeri kar kadar parlaktır. Ekvatoru boyunca 20 km’ye varan yükseklikte bir sırt uzanır.',
@@ -319,7 +311,7 @@ export const MOONS: Body[] = [
   // ---------- Uranüs ----------
   moon({
     id: 'miranda', parent: 'uranus', name: { tr: 'Miranda', en: 'Miranda' }, color: '#b8b8b8',
-    radiusKm: 235.8, semiMajorKm: 129390, periodDays: 1.413, inclinationDeg: 4.34, phase: 1.5,
+    radiusKm: 235.8, semiMajorKm: 129390, periodDays: 1.413,
     massKg: 6.4e19, gravity: 0.079, meanTempC: -187,
     description: {
       tr: 'Uranüs’ün beş büyük uydusunun en küçüğü ve en içtekidir. Yüzeyi, farklı arazi türlerinin yamalı bohça gibi birleştiği tuhaf bir görünüme sahiptir.',
@@ -338,7 +330,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'titania', parent: 'uranus', name: { tr: 'Titania', en: 'Titania' }, color: '#b5aca2',
-    radiusKm: 788.4, semiMajorKm: 435910, periodDays: 8.706, inclinationDeg: 0.08, phase: 3.0,
+    radiusKm: 788.4, semiMajorKm: 435910, periodDays: 8.706,
     massKg: 3.4e21, gravity: 0.367, meanTempC: -203,
     description: {
       tr: 'Uranüs’ün en büyük uydusudur. Buz ve kayadan oluşur; yüzeyinde dev kanyonlar ve faylar vardır.',
@@ -357,7 +349,7 @@ export const MOONS: Body[] = [
   }),
   moon({
     id: 'oberon', parent: 'uranus', name: { tr: 'Oberon', en: 'Oberon' }, color: '#a39890',
-    radiusKm: 761.4, semiMajorKm: 583520, periodDays: 13.463, inclinationDeg: 0.07, phase: 5.2,
+    radiusKm: 761.4, semiMajorKm: 583520, periodDays: 13.463,
     massKg: 3.08e21, gravity: 0.346, meanTempC: -198,
     description: {
       tr: 'Uranüs’ün en dıştaki büyük uydusu ve ikinci büyüğüdür. Yoğun kraterli, eski bir yüzeye sahiptir.',
@@ -378,7 +370,7 @@ export const MOONS: Body[] = [
   // ---------- Neptün ----------
   moon({
     id: 'triton', parent: 'neptune', name: { tr: 'Triton', en: 'Triton' }, color: '#d8c0b4',
-    radiusKm: 1353.4, semiMajorKm: 354759, periodDays: 5.877, inclinationDeg: 156.9, retrograde: true, phase: 0.9,
+    radiusKm: 1353.4, semiMajorKm: 354759, periodDays: 5.877, retrograde: true,
     massKg: 2.14e22, gravity: 0.779, meanTempC: -235,
     atmosphere: { color: '#c8d8ff', intensity: 0.35 },
     description: {
