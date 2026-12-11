@@ -23,7 +23,9 @@ Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm va
 - yüz binlerce parçacıktan oluşan çubuklu sarmal galaksi modeli: şişkinlik, çubuk, dört ana kol, Orion Kolu,
   HII bölgeleri ve toz şeritleri; galaktik koordinat sistemine göre doğru yönde (1 birim = 100 ışık yılı)
 - Kollar Reid ve ark. (2019) maser ölçümlerine dayalı log-sarmallardır; gözlenemeyen uzak taraf görsel olarak tamamlanmıştır
-- Güneş'in konumu, Sagittarius A*, bulutsular, kümeler ve Macellan Bulutları tıklanabilir
+- Güneş'in konumu, Sagittarius A*, bulutsular, kümeler ve uydu galaksiler tıklanabilir
+- **Yerel Grup**: Andromeda (M31), Üçgen (M33), M32, M110 ve cüce galaksiler gerçek yön ve uzaklıklarında;
+  sarmalların diskleri gökyüzündeki gerçek eğiklik ve konum açılarına göre yönlendirilmiştir
 
 Türkçe / İngilizce arayüz.
 

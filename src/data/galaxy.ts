@@ -95,6 +95,29 @@ export function armBetaRange(arm: Arm): [number, number] {
 /** Galaktik çubuk: yarı uzunluk ~4,5 kpc, yakın ucu birinci çeyrekte (l > 0), Güneş–merkez doğrultusuna ~28° */
 export const BAR = { halfLength: 4.5, angle: 28 }
 
+/** Galaksi biçimi: parçacık modeli bu tanımdan üretilir */
+export type GalaxyModel =
+  | {
+      kind: 'spiral'
+      /** Disk yarıçapı ve üstel ölçek uzunluğu (kpc) */
+      radius: number
+      scale: number
+      arms: number
+      /** Sarmal eğimi (derece) */
+      pitch: number
+      bulge: number
+      /** Gökyüzündeki yönelim: eğiklik ve konum açısı (derece), RA/Dec (derece) */
+      inc: number
+      pa: number
+      ra: number
+      dec: number
+      n: number
+      /** Kollar ne kadar düzenli (1 = belirgin, 0 = pamuksu) */
+      grand: number
+    }
+  | { kind: 'elliptical'; axes: [number, number, number]; n: number; bright: number }
+  | { kind: 'irregular'; radius: number; n: number; bar?: boolean }
+
 export interface GalaxyObject {
   id: string
   name: L
@@ -109,6 +132,7 @@ export interface GalaxyObject {
   description: L
   stats: [L, L][]
   facts: { tr: string[]; en: string[] }
+  model?: GalaxyModel
 }
 
 
@@ -425,6 +449,7 @@ export const GALAXY_OBJECTS: GalaxyObject[] = [
     l: 280.47, b: -32.89, distLy: 163_000,
     color: '#a9c8ff',
     view: 260,
+    model: { kind: 'irregular', radius: 4.9, n: 9000, bar: true },
     description: {
       tr: 'Samanyolu’nun en büyük uydu galaksisi. Güney yarımkürede çıplak gözle bulut gibi görülür.',
       en: 'The largest satellite galaxy of the Milky Way. From the Southern Hemisphere it looks like a detached cloud to the naked eye.',
@@ -451,6 +476,7 @@ export const GALAXY_OBJECTS: GalaxyObject[] = [
     l: 302.8, b: -44.3, distLy: 200_000,
     color: '#b8d0ff',
     view: 200,
+    model: { kind: 'irregular', radius: 2.9, n: 4000 },
     description: {
       tr: 'Büyük Macellan Bulutu’nun küçük komşusu; iki bulut birbirine bir gaz köprüsüyle bağlıdır.',
       en: 'The smaller neighbor of the Large Magellanic Cloud; the two clouds are linked by a bridge of gas.',
@@ -464,6 +490,262 @@ export const GALAXY_OBJECTS: GalaxyObject[] = [
       en: ['It is named after Magellan’s 1519–1522 circumnavigation, which recorded the clouds — though southern peoples had known them for far longer.'],
     },
   },
+  {
+    id: 'localgroup',
+    name: { tr: 'Yerel Grup', en: 'Local Group' },
+    type: { tr: 'Galaksi grubu', en: 'Galaxy group' },
+    color: '#9fb4d8',
+    view: 31000,
+    description: {
+      tr: 'Samanyolu, Andromeda ve Üçgen galaksisinin başını çektiği, kütle çekimiyle birbirine bağlı 80’den fazla galaksiden oluşan topluluk. Galaksilerin çoğu, iki büyük sarmalın çevresinde dolanan sönük cüce galaksilerdir.',
+      en: 'A gravitationally bound family of more than 80 galaxies, led by the Milky Way, Andromeda and Triangulum. Most of its members are faint dwarf galaxies orbiting the two large spirals.',
+    },
+    stats: [
+      [{ tr: 'Çap', en: 'Diameter' }, { tr: '~10 milyon ışık yılı', en: '~10 million light-years' }],
+      [{ tr: 'Galaksi sayısı', en: 'Number of galaxies' }, { tr: '80’den fazla', en: 'more than 80' }],
+      [{ tr: 'Toplam kütle', en: 'Total mass' }, { tr: '~2–3 trilyon Güneş', en: '~2–3 trillion Suns' }],
+    ],
+    facts: {
+      tr: [
+        'Yerel Grup, Başak Kümesi’nin çevresindeki Yerel Üstküme’nin (Laniakea’nın bir parçası) küçük bir üyesidir.',
+        'Yeni cüce galaksiler hâlâ keşfediliyor: çoğu birkaç bin yıldızdan oluşacak kadar sönük.',
+      ],
+      en: [
+        'The Local Group is a small member of the Local Supercluster around the Virgo Cluster, part of Laniakea.',
+        'New dwarf galaxies are still being discovered — many are so faint they contain only a few thousand stars.',
+      ],
+    },
+  },
+  {
+    id: 'andromeda',
+    name: { tr: 'Andromeda Galaksisi (M31)', en: 'Andromeda Galaxy (M31)' },
+    type: { tr: 'Sarmal galaksi (SA(s)b)', en: 'Spiral galaxy (SA(s)b)' },
+    l: 121.17, b: -21.57, distLy: 2_500_000,
+    color: '#e8d2a8',
+    view: 2600,
+    description: {
+      tr: 'Yerel Grup’un en büyük galaksisi ve en yakın büyük komşumuz. Karanlık bir gökyüzünde, çıplak gözle görülebilen en uzak cisimlerden biridir: gördüğünüz ışık 2,5 milyon yıl önce yola çıktı.',
+      en: 'The largest galaxy in the Local Group and our nearest large neighbor. Under dark skies it is one of the most distant objects visible to the naked eye: its light left 2.5 million years ago.',
+    },
+    stats: [
+      [{ tr: 'Disk çapı', en: 'Disk diameter' }, { tr: '~150.000 ışık yılı', en: '~150,000 light-years' }],
+      [{ tr: 'Yıldız sayısı', en: 'Number of stars' }, { tr: '~1 trilyon', en: '~1 trillion' }],
+      [{ tr: 'Yaklaşma hızı', en: 'Approach speed' }, { tr: '~110 km/s', en: '~110 km/s' }],
+      [{ tr: 'Takımyıldız', en: 'Constellation' }, { tr: 'Andromeda', en: 'Andromeda' }],
+    ],
+    facts: {
+      tr: [
+        'Edwin Hubble 1923’te Andromeda’daki değişen yıldızların uzaklığını ölçerek onun ayrı bir galaksi olduğunu kanıtladı.',
+        'Samanyolu ile Andromeda yaklaşık 4–5 milyar yıl sonra çarpışıp tek bir dev eliptik galaksiye dönüşebilir.',
+        'Gökyüzünde Ay’ın yaklaşık altı katı genişliğinde yer kaplar, ama yalnızca parlak çekirdeği çıplak gözle seçilebilir.',
+      ],
+      en: [
+        'In 1923 Edwin Hubble measured the distance to variable stars in Andromeda, proving it is a separate galaxy.',
+        'The Milky Way and Andromeda may collide in about 4–5 billion years and merge into one giant elliptical galaxy.',
+        'It spans about six full Moons across the sky, but only its bright core is visible to the naked eye.',
+      ],
+    },
+    model: { kind: 'spiral', radius: 24, scale: 5.3, arms: 2, pitch: 7, bulge: 1.6, inc: 77, pa: 38, ra: 10.6847, dec: 41.269, n: 70000, grand: 0.75 },
+  },
+  {
+    id: 'm32',
+    name: { tr: 'M32', en: 'M32' },
+    type: { tr: 'Cüce eliptik galaksi', en: 'Dwarf elliptical galaxy' },
+    l: 121.15, b: -21.98, distLy: 2_490_000,
+    color: '#ffdcae',
+    view: 140,
+    description: {
+      tr: 'Andromeda’nın yanı başında, küçük ama çok yoğun bir eliptik galaksi. Andromeda’nın kütle çekimi dış yıldızlarını sıyırmış olabilir.',
+      en: 'A small but very dense elliptical galaxy right next to Andromeda. Andromeda’s gravity may have stripped away its outer stars.',
+    },
+    stats: [
+      [{ tr: 'Çap', en: 'Diameter' }, { tr: '~6.500 ışık yılı', en: '~6,500 light-years' }],
+      [{ tr: 'Yıldız sayısı', en: 'Number of stars' }, { tr: '~3 milyar', en: '~3 billion' }],
+    ],
+    facts: {
+      tr: ['Merkezinde yaklaşık 2,5 milyon Güneş kütlesinde bir kara delik olduğu düşünülüyor.'],
+      en: ['It is thought to host a black hole of about 2.5 million solar masses at its center.'],
+    },
+    model: { kind: 'elliptical', axes: [0.7, 0.55, 0.55], n: 3000, bright: 1.2 },
+  },
+  {
+    id: 'm110',
+    name: { tr: 'M110', en: 'M110' },
+    type: { tr: 'Cüce eliptik galaksi', en: 'Dwarf elliptical galaxy' },
+    l: 120.72, b: -21.14, distLy: 2_690_000,
+    color: '#f2dcb8',
+    view: 260,
+    description: {
+      tr: 'Andromeda’nın en parlak uydularından biri; sönük ve yaygın bir eliptik galaksi.',
+      en: 'One of Andromeda’s brightest satellites, a faint and diffuse elliptical galaxy.',
+    },
+    stats: [
+      [{ tr: 'Çap', en: 'Diameter' }, { tr: '~17.000 ışık yılı', en: '~17,000 light-years' }],
+      [{ tr: 'Yıldız sayısı', en: 'Number of stars' }, { tr: '~10 milyar', en: '~10 billion' }],
+    ],
+    facts: {
+      tr: ['Charles Messier 1773’te gözlemlemesine rağmen kataloğuna eklenmedi; M110 numarası 1967’de verildi.'],
+      en: ['Charles Messier observed it in 1773 but never added it to his catalog; it was numbered M110 in 1967.'],
+    },
+    model: { kind: 'elliptical', axes: [2.6, 1.4, 1.2], n: 3500, bright: 0.6 },
+  },
+  {
+    id: 'm33',
+    name: { tr: 'Üçgen Galaksisi (M33)', en: 'Triangulum Galaxy (M33)' },
+    type: { tr: 'Sarmal galaksi (SA(s)cd)', en: 'Spiral galaxy (SA(s)cd)' },
+    l: 133.61, b: -31.33, distLy: 2_730_000,
+    color: '#b9cdf5',
+    view: 700,
+    description: {
+      tr: 'Yerel Grup’un üçüncü büyük galaksisi. Gevşek sarmal kolları, yoğun yıldız doğum bölgeleriyle doludur.',
+      en: 'The third-largest galaxy in the Local Group. Its loosely wound arms are full of intense star-forming regions.',
+    },
+    stats: [
+      [{ tr: 'Disk çapı', en: 'Disk diameter' }, { tr: '~60.000 ışık yılı', en: '~60,000 light-years' }],
+      [{ tr: 'Yıldız sayısı', en: 'Number of stars' }, { tr: '~40 milyar', en: '~40 billion' }],
+      [{ tr: 'Takımyıldız', en: 'Constellation' }, { tr: 'Üçgen (Triangulum)', en: 'Triangle (Triangulum)' }],
+    ],
+    facts: {
+      tr: [
+        'Çok karanlık bir gökyüzünde çıplak gözle görülebilen en uzak cisim olarak kabul edilir.',
+        'İçindeki NGC 604, Orion Bulutsusu’ndan yaklaşık 40 kat büyük bir yıldız doğum bölgesidir.',
+      ],
+      en: [
+        'Under exceptionally dark skies it is considered the most distant object visible to the naked eye.',
+        'Its NGC 604 is a star-forming region about 40 times larger than the Orion Nebula.',
+      ],
+    },
+    model: { kind: 'spiral', radius: 9, scale: 1.8, arms: 2, pitch: 24, bulge: 0.3, inc: 55, pa: 23, ra: 23.4621, dec: 30.6599, n: 26000, grand: 0.6 },
+  },
+  {
+    id: 'sgrdsph',
+    name: { tr: 'Yay Cüce Galaksisi', en: 'Sagittarius Dwarf Galaxy' },
+    type: { tr: 'Cüce küresel galaksi', en: 'Dwarf spheroidal galaxy' },
+    l: 5.6, b: -14.2, distLy: 65_000,
+    color: '#e6cfa6',
+    view: 220,
+    description: {
+      tr: 'Samanyolu’na en yakın galaksilerden biri; galaksimizin kütle çekimiyle parçalanıyor ve yıldızları gökyüzünü saran uzun bir akıntıya yayılıyor.',
+      en: 'One of the closest galaxies to the Milky Way. It is being torn apart by our galaxy’s gravity, its stars spread into a long stream that wraps around the sky.',
+    },
+    stats: [
+      [{ tr: 'Boyut', en: 'Size' }, { tr: '~10.000 ışık yılı (gövde)', en: '~10,000 light-years (main body)' }],
+      [{ tr: 'Keşif', en: 'Discovered' }, { tr: '1994', en: '1994' }],
+    ],
+    facts: {
+      tr: ['Galaksimizin merkezinin tam arkasında kaldığı için ancak 1994’te fark edildi.'],
+      en: ['Because it lies behind the center of our galaxy, it was only noticed in 1994.'],
+    },
+    model: { kind: 'elliptical', axes: [4.5, 1.2, 1.2], n: 2500, bright: 0.25 },
+  },
+  {
+    id: 'sculptor',
+    name: { tr: 'Heykeltıraş Cücesi', en: 'Sculptor Dwarf' },
+    type: { tr: 'Cüce küresel galaksi', en: 'Dwarf spheroidal galaxy' },
+    l: 287.53, b: -83.16, distLy: 290_000,
+    color: '#e2d3b6',
+    view: 90,
+    description: {
+      tr: 'Samanyolu’nun çevresinde dolanan, yaşlı ve sönük yıldızlardan oluşan küçük bir uydu galaksi.',
+      en: 'A small satellite galaxy of old, faint stars orbiting the Milky Way.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~3.000 ışık yılı', en: '~3,000 light-years' }]],
+    facts: {
+      tr: ['1937’de keşfedilen ilk cüce küresel galaksidir.'],
+      en: ['Discovered in 1937, it was the first dwarf spheroidal galaxy ever found.'],
+    },
+    model: { kind: 'elliptical', axes: [0.6, 0.45, 0.45], n: 900, bright: 0.35 },
+  },
+  {
+    id: 'fornax',
+    name: { tr: 'Ocak Cücesi', en: 'Fornax Dwarf' },
+    type: { tr: 'Cüce küresel galaksi', en: 'Dwarf spheroidal galaxy' },
+    l: 237.1, b: -65.7, distLy: 460_000,
+    color: '#e8d6b4',
+    view: 120,
+    description: {
+      tr: 'Samanyolu’nun en parlak cüce küresel uydularından biri; kendine ait altı küresel kümesi vardır.',
+      en: 'One of the Milky Way’s brightest dwarf spheroidal satellites, with six globular clusters of its own.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~6.000 ışık yılı', en: '~6,000 light-years' }]],
+    facts: {
+      tr: ['Kendi küresel kümelerine sahip olması, karanlık madde dağılımı hakkında ipuçları verir.'],
+      en: ['Its own globular clusters offer clues about how its dark matter is distributed.'],
+    },
+    model: { kind: 'elliptical', axes: [1.0, 0.7, 0.7], n: 1400, bright: 0.35 },
+  },
+  {
+    id: 'leo1',
+    name: { tr: 'Aslan I', en: 'Leo I' },
+    type: { tr: 'Cüce küresel galaksi', en: 'Dwarf spheroidal galaxy' },
+    l: 225.99, b: 49.11, distLy: 820_000,
+    color: '#e8d8bb',
+    view: 80,
+    description: {
+      tr: 'Samanyolu’nun en uzak uydularından biri. Gökyüzünde parlak Regulus yıldızının hemen yanında görünür.',
+      en: 'One of the Milky Way’s most distant satellites, appearing right next to the bright star Regulus.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~2.000 ışık yılı', en: '~2,000 light-years' }]],
+    facts: {
+      tr: ['Regulus’un parlaklığı yüzünden gözlemlenmesi zordur; 1950’de keşfedildi.'],
+      en: ['The glare of Regulus makes it hard to observe; it was discovered in 1950.'],
+    },
+    model: { kind: 'elliptical', axes: [0.45, 0.35, 0.35], n: 700, bright: 0.35 },
+  },
+  {
+    id: 'ngc6822',
+    name: { tr: 'Barnard Galaksisi (NGC 6822)', en: 'Barnard’s Galaxy (NGC 6822)' },
+    type: { tr: 'Düzensiz cüce galaksi', en: 'Irregular dwarf galaxy' },
+    l: 25.34, b: -18.4, distLy: 1_600_000,
+    color: '#b7cdf2',
+    view: 180,
+    description: {
+      tr: 'Yay takımyıldızı yönünde, parlak yıldız doğum bölgelerine sahip düzensiz bir cüce galaksi.',
+      en: 'An irregular dwarf galaxy toward Sagittarius, with bright star-forming regions.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~7.000 ışık yılı', en: '~7,000 light-years' }]],
+    facts: {
+      tr: ['Hubble, Andromeda’dan önce, 1925’te bu galaksinin de Samanyolu dışında olduğunu gösterdi.'],
+      en: ['In 1925 Hubble showed that this galaxy, too, lies outside the Milky Way.'],
+    },
+    model: { kind: 'irregular', radius: 1.1, n: 1800 },
+  },
+  {
+    id: 'ic1613',
+    name: { tr: 'IC 1613', en: 'IC 1613' },
+    type: { tr: 'Düzensiz cüce galaksi', en: 'Irregular dwarf galaxy' },
+    l: 129.73, b: -60.58, distLy: 2_380_000,
+    color: '#bccff0',
+    view: 220,
+    description: {
+      tr: 'Balina takımyıldızı yönünde, sönük ve düzensiz bir cüce galaksi. Arada çok az toz olduğu için yıldızları net incelenebilir.',
+      en: 'A faint irregular dwarf galaxy toward Cetus. Little dust lies in the way, so its stars can be studied clearly.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~10.000 ışık yılı', en: '~10,000 light-years' }]],
+    facts: {
+      tr: ['Gökbilimciler bu galaksiyi değişen yıldızlarla uzaklık ölçümlerini sınamak için sıkça kullanır.'],
+      en: ['Astronomers often use it to test distance measurements based on variable stars.'],
+    },
+    model: { kind: 'irregular', radius: 1.5, n: 1800 },
+  },
+  {
+    id: 'wlm',
+    name: { tr: 'WLM', en: 'WLM' },
+    type: { tr: 'Düzensiz cüce galaksi', en: 'Irregular dwarf galaxy' },
+    l: 75.86, b: -73.62, distLy: 3_040_000,
+    color: '#c1d2ef',
+    view: 220,
+    description: {
+      tr: 'Yerel Grup’un dış kenarında, tek başına duran bir cüce galaksi. Adı keşfine katkıda bulunan Wolf, Lundmark ve Melotte’den gelir.',
+      en: 'A dwarf galaxy standing alone at the outer edge of the Local Group, named after Wolf, Lundmark and Melotte.',
+    },
+    stats: [[{ tr: 'Çap', en: 'Diameter' }, { tr: '~8.000 ışık yılı', en: '~8,000 light-years' }]],
+    facts: {
+      tr: ['Başka hiçbir galaksiyle etkileşmediği için “bozulmamış” bir cüce galaksinin örneği sayılır.'],
+      en: ['Having never interacted with another galaxy, it is considered an example of a “pristine” dwarf galaxy.'],
+    },
+    model: { kind: 'irregular', radius: 1.3, n: 1500 },
+  },
 ]
 
 export const GALAXY_MAP = Object.fromEntries(GALAXY_OBJECTS.map((o) => [o.id, o]))
@@ -471,6 +753,8 @@ export const GALAXY_MAP = Object.fromEntries(GALAXY_OBJECTS.map((o) => [o.id, o]
 /** Nesnenin sahne konumu */
 export function objectPosition(o: GalaxyObject, out = new Vector3()) {
   if (o.id === 'milkyway') return out.copy(GC_POS)
+  // Yerel Grup'un ağırlık merkezi: Samanyolu ile Andromeda arasında, Andromeda'ya biraz daha yakın
+  if (o.id === 'localgroup') return galPosition(121.17, -21.57, 2_500_000, out).lerp(GC_POS, 0.45)
   return galPosition(o.l!, o.b!, o.distLy!, out)
 }
 

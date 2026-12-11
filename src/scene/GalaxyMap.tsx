@@ -3,10 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import {
-  ARMS, BAR, GALAXY_MAP, GALAXY_OBJECTS, GC_POS, GLY, KPC_LY, armBetaRange, armRadius, galactocentric,
+  ARMS, BAR, GALAXY_MAP, GALAXY_OBJECTS, GC_POS, GLY, armBetaRange, armRadius, galactocentric,
   objectPosition, type GalaxyObject,
 } from '../data/galaxy'
 import { GAL } from '../lib/galactic'
+import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, cloud, gauss, push, type Cloud } from './galaxyModels'
 import { useStore } from '../store'
 
 // ---------------------------------------------------------------------------------------------
@@ -47,39 +48,12 @@ const fragment = /* glsl */ `
   }
 `
 
-const KPC = KPC_LY * GLY // 1 kpc kaç sahne birimi
-
-interface Cloud {
-  pos: number[]
-  col: number[]
-  size: number[]
-}
-const cloud = (): Cloud => ({ pos: [], col: [], size: [] })
 const tmp = new THREE.Vector3()
-
-function gauss() {
-  let u = 0, v = 0
-  while (u === 0) u = Math.random()
-  while (v === 0) v = Math.random()
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
-}
-
-function push(c: Cloud, p: THREE.Vector3, rgb: [number, number, number], b: number, sizeKpc: number) {
-  c.pos.push(p.x, p.y, p.z)
-  c.col.push(rgb[0] * b, rgb[1] * b, rgb[2] * b)
-  c.size.push(sizeKpc * KPC)
-}
 
 /** Galaksi modelini üretir: disk, sarmal kollar, HII bölgeleri, toz şeritleri, çubuk ve şişkinlik */
 function buildGalaxy() {
   const light = cloud()
   const dust = cloud()
-
-  const WARM: [number, number, number] = [1.0, 0.85, 0.66]
-  const WHITE: [number, number, number] = [0.92, 0.94, 1.0]
-  const BLUE: [number, number, number] = [0.62, 0.76, 1.0]
-  const PINK: [number, number, number] = [1.0, 0.42, 0.6]
-  const CORE: [number, number, number] = [1.0, 0.78, 0.5]
 
   // İnce disk: üstel yoğunluk (ölçek uzunluğu ~2,6 kpc)
   for (let i = 0; i < 70000; i++) {
@@ -164,20 +138,15 @@ function buildGalaxy() {
     push(light, tmp, CORE, 0.07, 1.4)
   }
 
-  // Macellan Bulutları: düzensiz cüce galaksiler
-  for (const [id, n, radiusLy] of [['lmc', 9000, 16000], ['smc', 4000, 9500]] as const) {
-    const c = objectPosition(GALAXY_MAP[id], new THREE.Vector3())
-    const r = radiusLy * GLY
-    for (let i = 0; i < n; i++) {
-      const bar = i < n * 0.4
-      tmp.set(gauss() * (bar ? 0.5 : 0.45), gauss() * (bar ? 0.15 : 0.4), gauss() * 0.15).multiplyScalar(r).add(c)
-      push(light, tmp, Math.random() < 0.6 ? BLUE : WHITE, 0.35 + Math.random() * 0.4, 0.06)
-    }
-    for (let i = 0; i < 400; i++) {
-      tmp.set(gauss() * 0.4, gauss() * 0.3, gauss() * 0.15).multiplyScalar(r).add(c)
-      push(light, tmp, BLUE, 0.04, 0.8)
-    }
+  // Uzaktan (Yerel Grup ölçeğinde) bakınca diski dolduran geniş, sönük ışık
+  for (let i = 0; i < 1500; i++) {
+    const R = Math.min(16, 0.5 - 3.0 * Math.log(1 - Math.random() * 0.99))
+    galactocentric(R, Math.random() * 360, gauss() * 0.3, tmp)
+    push(light, tmp, WARM, 0.02, 4)
   }
+
+  // Uydu ve komşu galaksiler (Macellan Bulutları, Andromeda, Üçgen, cüceler)
+  for (const o of GALAXY_OBJECTS) buildModel(o, light, dust)
 
   const geo = (c: Cloud) => {
     const g = new THREE.BufferGeometry()
@@ -242,7 +211,7 @@ function SunRing() {
 
 /** Önemli noktalar: ekranda sabit boyutlu renkli işaretler */
 function Markers() {
-  const objs = GALAXY_OBJECTS.filter((o) => o.id !== 'milkyway')
+  const objs = GALAXY_OBJECTS.filter((o) => o.l != null)
   const texture = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = c.height = 64
@@ -279,7 +248,13 @@ interface LabelSpec {
 }
 
 const placed = new Float32Array(64)
-const rank = (s: LabelSpec, sel: string | null) => (s.id && s.id === sel ? 0 : s.id === 'sun' ? 1 : s.kind === 'arm' ? 3 : 2)
+/** Etiket önceliği: seçili nesne, sonra Güneş; galaksinin dışına çıkınca Samanyolu Güneş'in önüne geçer */
+function rank(s: LabelSpec, sel: string | null, far: boolean) {
+  if (s.id && s.id === sel) return 0
+  if (s.id === 'milkyway') return far ? 0.5 : 4
+  if (s.id === 'sun') return 1
+  return s.kind === 'arm' ? (far ? 5 : 3) : 2
+}
 
 /** Etiketler: tek DOM katmanı, her karede konumlanır */
 function Labels() {
@@ -289,12 +264,14 @@ function Labels() {
   const els = useRef<HTMLDivElement[]>([])
 
   const specs = useMemo<LabelSpec[]>(() => {
-    const out: LabelSpec[] = GALAXY_OBJECTS.filter((o) => o.id !== 'milkyway').map((o) => ({
+    const out: LabelSpec[] = GALAXY_OBJECTS.filter((o) => o.l != null).map((o) => ({
       pos: objectPosition(o),
       text: () => o.name[useStore.getState().lang],
       id: o.id,
       kind: 'object' as const,
     }))
+    // Samanyolu'nun kendisi: yalnızca uzaktan bakınca öne çıkar
+    out.push({ pos: GC_POS.clone(), text: () => GALAXY_MAP.milkyway.name[useStore.getState().lang], id: 'milkyway', kind: 'object' })
     for (const arm of ARMS) {
       out.push({
         pos: galactocentric(armRadius(arm, arm.labelBeta), arm.labelBeta, 0),
@@ -344,13 +321,14 @@ function Labels() {
     if (!els.current.length) return
     const sel = useStore.getState().selectedGalaxy
     // Öncelik: seçili nesne, Güneş, ardından liste sırası; kol adları en son
-    const order = specs.map((_, k) => k).sort((a, b) => rank(specs[a], sel) - rank(specs[b], sel) || a - b)
+    const far = camera.position.distanceTo(GC_POS) > 6000
+    const order = specs.map((_, k) => k).sort((a, b) => rank(specs[a], sel, far) - rank(specs[b], sel, far) || a - b)
     let n = 0
     for (const k of order) {
       const s = specs[k]
       const el = els.current[k]
       v.copy(s.pos).project(camera)
-      let on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1
+      let on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && !(far && s.kind === 'arm')
       const x = (v.x * 0.5 + 0.5) * size.width
       const y = (-v.y * 0.5 + 0.5) * size.height
       if (on) {
@@ -389,7 +367,7 @@ function Picker() {
       let best: string | null = null
       let bestD = 16
       for (const o of GALAXY_OBJECTS) {
-        if (o.id === 'milkyway') continue
+        if (o.l == null) continue
         objectPosition(o, v).project(camera)
         if (v.z > 1 || v.z < -1) continue
         const d = Math.hypot((v.x * 0.5 + 0.5) * rect.width - (e.clientX - rect.left), (-v.y * 0.5 + 0.5) * rect.height - (e.clientY - rect.top))
@@ -453,6 +431,7 @@ function GalaxyRig() {
   useFrame((_, dt) => {
     if (!controls) return
     controls.minDistance = 0.3
+    controls.maxDistance = 120000
     const k = 1 - Math.pow(0.035, Math.min(dt, 0.1))
     if (mode.current === 'home') {
       controls.target.lerp(GC_POS, k)
@@ -465,6 +444,15 @@ function GalaxyRig() {
         needInit.current = false
         dirv.subVectors(camera.position, target).normalize()
         flyDir.current.copy(dirv).addScaledVector(GAL.north, 0.6 - dirv.dot(GAL.north) * 0.5).normalize()
+        const m = obj.current.model
+        if (m?.kind === 'spiral') {
+          // Sarmal kollar görünsün: diskin üstünden ~35° eğik bakış (bulunduğumuz tarafta)
+          const n = diskAxes(m.ra, m.dec, m.inc, m.pa).normal
+          if (n.dot(dirv) < 0) n.negate()
+          const side = dirv.clone().addScaledVector(n, -dirv.dot(n))
+          if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
+          flyDir.current.copy(n).multiplyScalar(Math.cos(0.6)).addScaledVector(side.normalize(), Math.sin(0.6)).normalize()
+        }
       }
       desired.copy(target).addScaledVector(flyDir.current, obj.current.view)
       controls.target.lerp(target, k)

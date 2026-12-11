@@ -272,6 +272,7 @@ function StarRig({ cat }: { cat: Catalog }) {
   useFrame((_, dt) => {
     if (!controls) return
     controls.minDistance = 0.02
+    controls.maxDistance = 12000
     const k = 1 - Math.pow(0.03, Math.min(dt, 0.1))
     if (mode.current === 'home') {
       controls.target.lerp(ORIGIN, k)
