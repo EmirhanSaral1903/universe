@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Line, useCursor, useTexture } from '@react-three/drei'
+import * as THREE from 'three'
+import { BODIES, BODY_MAP, type Body } from '../data/bodies'
+import { DEG, heliocentric, moonAngle, moonLocalPosition, moonVisualDistance, toVisual, visualRadius } from '../lib/orbit'
+import { requestMoonTexture } from '../lib/moonTextures'
+import { TEXTURES, uranusRingTexture, type TextureKey } from '../lib/textures'
+import { clock, registry, simDaysPerSecond, useStore } from '../store'
+import { Atmosphere } from './Atmosphere'
+import { Label } from './Label'
+import { Ring } from './Ring'
+
+const tmp = new THREE.Vector3()
+
+/** Yüksek hızlarda dönüş titrek görünmesin diye açısal hız sınırlandırılır */
+function spinStep(rotationHours: number, dt: number) {
+  const w = ((simDaysPerSecond() * 24) / Math.abs(rotationHours)) * Math.PI * 2
+  const capped = Math.max(-2.5, Math.min(2.5, w))
+  return capped * dt * Math.sign(rotationHours)
+}
+
+function useColorTexture(key: TextureKey) {
+  const tex = useTexture(TEXTURES[key])
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 8
+  return tex
+}
+
+// ---- Yüzey malzemeleri: gerçek doku varsa onu, yoksa prosedürel dokuyu kullanır ----
+function TexturedSurface({ id }: { id: TextureKey }) {
+  const map = useColorTexture(id)
+  return <meshStandardMaterial map={map} roughness={id === 'earth' ? 0.75 : 0.95} metalness={0} />
+}
+
+function ProceduralSurface({ id }: { id: string }) {
+  const [map, setMap] = useState<THREE.Texture | null>(null)
+  useEffect(() => {
+    let alive = true
+    requestMoonTexture(id, (t) => alive && setMap(t))
+    return () => void (alive = false)
+  }, [id])
+  // Doku hazır olana kadar uydunun kendi rengiyle çizilir
+  return (
+    <meshStandardMaterial
+      key={map ? 'tex' : 'flat'}
+      map={map}
+      color={map ? '#ffffff' : BODY_MAP[id].color}
+      roughness={0.95}
+      metalness={0}
+    />
+  )
+}
+
+function Surface({ id }: { id: string }) {
+  return id in TEXTURES ? <TexturedSurface id={id as TextureKey} /> : <ProceduralSurface id={id} />
+}
+
+// ---- Dünya'nın gece yüzündeki şehir ışıkları ----
+const nightVertex = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vN;
+  varying vec3 vW;
+  void main() {
+    vUv = uv;
+    vN = normalize(mat3(modelMatrix) * normal);
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`
+const nightFragment = /* glsl */ `
+  uniform sampler2D uMap;
+  varying vec2 vUv;
+  varying vec3 vN;
+  varying vec3 vW;
+  void main() {
+    float d = dot(normalize(vN), normalize(-vW)); // Güneş orijinde
+    float night = smoothstep(0.12, -0.18, d);
+    vec3 c = texture2D(uMap, vUv).rgb;
+    gl_FragColor = vec4(c * vec3(1.0, 0.85, 0.6) * night * 2.2, 1.0);
+  }
+`
+
+function NightLights({ radius }: { radius: number }) {
+  const map = useColorTexture('earthNight')
+  return (
+    <mesh raycast={() => null}>
+      <sphereGeometry args={[radius * 1.001, 96, 64]} />
+      <shaderMaterial
+        vertexShader={nightVertex}
+        fragmentShader={nightFragment}
+        uniforms={{ uMap: { value: map } }}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </mesh>
+  )
+}
+
+function Clouds({ radius, meshRef }: { radius: number; meshRef: React.RefObject<THREE.Mesh | null> }) {
+  const alpha = useTexture(TEXTURES.earthClouds)
+  return (
+    <mesh ref={meshRef} raycast={() => null}>
+      <sphereGeometry args={[radius * 1.01, 96, 64]} />
+      <meshStandardMaterial color="#ffffff" alphaMap={alpha} transparent depthWrite={false} roughness={1} />
+    </mesh>
+  )
+}
+
+function SaturnRing({ radius }: { radius: number }) {
+  const tex = useColorTexture('saturnRing')
+  return <Ring inner={radius * 1.2} outer={radius * 2.32} texture={tex} />
+}
+
+// ---- Uydu yörünge çizgisi (uyduyla aynı çerçevede çizilir) ----
+function MoonOrbitLine({ moon }: { moon: Body }) {
+  const show = useStore((s) => s.showOrbits)
+  const active = useStore((s) => s.selected === moon.id || s.selected === moon.parent)
+  const points = useMemo(() => {
+    const d = moonVisualDistance(moon, BODY_MAP[moon.parent!])
+    const inc = moon.moonOrbit!.inclinationDeg
+    return Array.from({ length: 129 }, (_, i) => moonLocalPosition((i / 128) * Math.PI * 2, d, inc))
+  }, [moon])
+  if (!show) return null
+  return (
+    <Line points={points} color={moon.color} lineWidth={1} transparent opacity={active ? 0.45 : 0.18} depthWrite={false} />
+  )
+}
+
+function MoonSlot({ moon }: { moon: Body }) {
+  return (
+    <>
+      <MoonOrbitLine moon={moon} />
+      <Planet body={moon} />
+    </>
+  )
+}
+
+export function Planet({ body }: { body: Body }) {
+  const r = visualRadius(body)
+  const group = useRef<THREE.Group>(null!)
+  const spin = useRef<THREE.Mesh>(null!)
+  const clouds = useRef<THREE.Mesh>(null)
+  const select = useStore((s) => s.select)
+  const [hover, setHover] = useState(false)
+  useCursor(hover)
+
+  const moons = useMemo(() => BODIES.filter((b) => b.parent === body.id), [body.id])
+  const equatorialMoons = moons.filter((m) => m.moonOrbit!.frame === 'equatorial')
+  const eclipticMoons = moons.filter((m) => m.moonOrbit!.frame === 'ecliptic')
+  const moonDist = useMemo(
+    () => (body.parent ? moonVisualDistance(body, BODY_MAP[body.parent]) : 0),
+    [body],
+  )
+
+  useEffect(() => {
+    registry.set(body.id, group.current)
+    return () => void registry.delete(body.id)
+  }, [body.id])
+
+  useFrame((_, dt) => {
+    const g = group.current
+    if (body.elements) {
+      heliocentric(body.elements, clock.jd, tmp)
+      toVisual(tmp, g.position)
+    } else if (body.moonOrbit) {
+      const a = moonAngle(body, clock.jd)
+      moonLocalPosition(a, moonDist, body.moonOrbit.inclinationDeg, g.position)
+      // Kütleçekimsel kilit: hep aynı yüz gezegene bakar
+      if (body.tidallyLocked) spin.current.rotation.y = a + Math.PI
+    }
+    if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
+    if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
+  })
+
+  return (
+    <group ref={group}>
+      <group rotation={[0, 0, body.tiltDeg * DEG]}>
+        <mesh
+          ref={spin}
+          scale={body.shape ?? 1}
+          onClick={(e) => { e.stopPropagation(); select(body.id) }}
+          onPointerOver={(e) => { e.stopPropagation(); setHover(true) }}
+          onPointerOut={() => setHover(false)}
+        >
+          <sphereGeometry args={[r, body.kind === 'moon' ? 64 : 96, body.kind === 'moon' ? 48 : 64]} />
+          <Surface id={body.id} />
+          {body.id === 'earth' && <NightLights radius={r} />}
+        </mesh>
+        {body.clouds && <Clouds radius={r} meshRef={clouds} />}
+        {body.atmosphere && (
+          <Atmosphere radius={r} color={body.atmosphere.color} intensity={body.atmosphere.intensity} />
+        )}
+        {body.ring === 'saturn' && <SaturnRing radius={r} />}
+        {body.ring === 'uranus' && <Ring inner={r * 1.6} outer={r * 2.05} texture={uranusRingTexture()} />}
+        {/* Uyduların çoğu gezegenin ekvator düzleminde dolanır */}
+        {equatorialMoons.map((m) => <MoonSlot key={m.id} moon={m} />)}
+      </group>
+      {eclipticMoons.map((m) => <MoonSlot key={m.id} moon={m} />)}
+      <Label body={body} radius={r} />
+    </group>
+  )
+}

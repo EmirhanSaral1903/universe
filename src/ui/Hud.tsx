@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { BODIES, BODY_MAP } from '../data/bodies'
+import { useT } from '../i18n'
+import { dateToJD, jdToDate } from '../lib/orbit'
+import { SPEEDS, clock, useStore } from '../store'
+
+export function TopBar() {
+  const t = useT()
+  const { lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome } = useStore()
+  return (
+    <>
+      <div className="brand">
+        <h1>{t('title')}</h1>
+        <span>{t('subtitle')}</span>
+      </div>
+      <div className="panel toolbar">
+        <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>
+        <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
+        <button onClick={goHome}>{t('overview')}</button>
+        <div className="lang">
+          <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
+          <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function BodyList() {
+  const t = useT()
+  const lang = useStore((s) => s.lang)
+  const selected = useStore((s) => s.selected)
+  const select = useStore((s) => s.select)
+  // Uydular yalnızca ait oldukları gezegen (ya da kendileri) seçiliyken listelenir
+  const expanded = selected ? (BODY_MAP[selected].parent ?? selected) : null
+  const moonCount = (id: string) => BODIES.filter((b) => b.parent === id).length
+  return (
+    <nav className="panel bodies" aria-label={t('bodies')}>
+      {BODIES.filter((b) => b.kind !== 'moon' || b.parent === expanded).map((b) => {
+        const n = b.kind === 'planet' ? moonCount(b.id) : 0
+        return (
+          <button
+            key={b.id}
+            className={(selected === b.id ? 'on ' : '') + (b.kind === 'moon' ? 'moon' : '')}
+            onClick={() => select(b.id)}
+          >
+            <i style={{ background: b.color }} />
+            {b.name[lang]}
+            {n > 0 && <small>{n}</small>}
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+export function TimeBar() {
+  const t = useT()
+  const { lang, paused, togglePause, reverse, toggleReverse, speedIndex, setSpeed } = useStore()
+  const [date, setDate] = useState(() => jdToDate(clock.jd))
+
+  useEffect(() => {
+    const id = setInterval(() => setDate(jdToDate(clock.jd)), 100)
+    return () => clearInterval(id)
+  }, [])
+
+  const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
+  const dateStr = isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString(loc, { day: '2-digit', month: 'long', year: 'numeric' })
+  const timeStr = isNaN(date.getTime()) ? '' : date.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+
+  return (
+    <div className="panel timebar">
+      <div className="date">
+        <strong>{dateStr}</strong>
+        <span>{timeStr}</span>
+      </div>
+      <div className="controls">
+        <button className={reverse ? 'on' : ''} onClick={toggleReverse} title={t('reverse')}>⟲</button>
+        <button className="play" onClick={togglePause} title={paused ? t('play') : t('pause')}>
+          {paused ? '▶' : '❚❚'}
+        </button>
+        <div className="speeds">
+          {SPEEDS.map((s, i) => (
+            <button key={i} className={i === speedIndex ? 'on' : ''} onClick={() => setSpeed(i)}>
+              {s[lang]}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => (clock.jd = dateToJD(new Date()))}>{t('today')}</button>
+      </div>
+    </div>
+  )
+}
+
+export function Hint() {
+  const t = useT()
+  return (
+    <>
+      <div className="hint">{t('hint')}</div>
+      <a className="credits" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
+        {t('credits')}: Solar System Scope · CC BY 4.0
+      </a>
+    </>
+  )
+}

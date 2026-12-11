@@ -1,0 +1,74 @@
+import { create } from 'zustand'
+import type { Lang } from './data/bodies'
+import { dateToJD } from './lib/orbit'
+import type { Object3D } from 'three'
+
+export const SPEEDS = [
+  { days: 1 / 86400, tr: 'Gerçek zaman', en: 'Real time' },
+  { days: 1 / 24, tr: '1 saat/sn', en: '1 hour/s' },
+  { days: 1, tr: '1 gün/sn', en: '1 day/s' },
+  { days: 7, tr: '1 hafta/sn', en: '1 week/s' },
+  { days: 30.44, tr: '1 ay/sn', en: '1 month/s' },
+  { days: 365.25, tr: '1 yıl/sn', en: '1 year/s' },
+]
+
+/** Simülasyon saati: her karede değiştiği için React state'i yerine düz nesnede tutulur. */
+export const clock = { jd: dateToJD(new Date()) }
+
+/** Sahnedeki cisimlerin 3B nesneleri (kamera takibi için) */
+export const registry = new Map<string, Object3D>()
+
+interface State {
+  lang: Lang
+  selected: string | null
+  paused: boolean
+  reverse: boolean
+  speedIndex: number
+  showOrbits: boolean
+  showLabels: boolean
+  homeTick: number
+  ready: boolean
+  setReady: () => void
+  setLang: (l: Lang) => void
+  select: (id: string | null) => void
+  togglePause: () => void
+  toggleReverse: () => void
+  setSpeed: (i: number) => void
+  toggleOrbits: () => void
+  toggleLabels: () => void
+  goHome: () => void
+}
+
+const initialLang = (localStorage.getItem('lang') as Lang) || (navigator.language.startsWith('tr') ? 'tr' : 'en')
+
+export const useStore = create<State>((set) => ({
+  lang: initialLang,
+  selected: null,
+  paused: false,
+  reverse: false,
+  speedIndex: 2,
+  showOrbits: true,
+  showLabels: true,
+  homeTick: 0,
+  ready: false,
+  setReady: () => set({ ready: true }),
+  setLang: (lang) => {
+    localStorage.setItem('lang', lang)
+    document.documentElement.lang = lang
+    set({ lang })
+  },
+  select: (selected) => set({ selected }),
+  togglePause: () => set((s) => ({ paused: !s.paused })),
+  toggleReverse: () => set((s) => ({ reverse: !s.reverse })),
+  setSpeed: (speedIndex) => set({ speedIndex }),
+  toggleOrbits: () => set((s) => ({ showOrbits: !s.showOrbits })),
+  toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
+  goHome: () => set((s) => ({ selected: null, homeTick: s.homeTick + 1 })),
+}))
+
+/** Simülasyonun saniyedeki gün cinsinden hızı (yön dahil, duraklatılmışsa 0) */
+export function simDaysPerSecond() {
+  const s = useStore.getState()
+  if (s.paused) return 0
+  return SPEEDS[s.speedIndex].days * (s.reverse ? -1 : 1)
+}
