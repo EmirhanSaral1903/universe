@@ -6,16 +6,27 @@ import { SPEEDS, clock, useStore } from '../store'
 
 export function TopBar() {
   const t = useT()
-  const { lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale } = useStore()
+  const {
+    lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
+    mode, setMode, showConstellations, toggleConstellations,
+  } = useStore()
+  const solar = mode === 'solar'
   return (
     <>
       <div className="brand">
         <h1>{t('title')}</h1>
-        <span>{t('subtitle')}</span>
+        <span>{solar ? t('subtitle') : t('subtitleStars')}</span>
       </div>
       <div className="panel toolbar">
-        <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>
-        <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>
+        <div className="modes">
+          <button className={solar ? 'on' : ''} onClick={() => setMode('solar')}>{t('modeSolar')}</button>
+          <button className={solar ? '' : 'on'} onClick={() => setMode('stars')}>{t('modeStars')}</button>
+        </div>
+        {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
+        {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
+        {solar && (
+          <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
+        )}
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
         <div className="lang">
@@ -23,7 +34,8 @@ export function TopBar() {
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
         </div>
       </div>
-      {realScale && <div className="panel note">{t('realNote')}</div>}
+      {solar && realScale && <div className="panel note">{t('realNote')}</div>}
+      {!solar && <div className="panel note">{t('starsNote')}</div>}
     </>
   )
 }
@@ -98,12 +110,19 @@ export function TimeBar() {
 
 export function Hint() {
   const t = useT()
+  const solar = useStore((s) => s.mode === 'solar')
   return (
     <>
       <div className="hint">{t('hint')}</div>
-      <a className="credits" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
-        {t('credits')}: Solar System Scope · CC BY 4.0
-      </a>
+      {solar ? (
+        <a className="credits" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
+          {t('credits')}: Solar System Scope · CC BY 4.0
+        </a>
+      ) : (
+        <a className="credits" href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noreferrer">
+          {t('starCredits')}: HYG v4.1 · CC BY-SA 4.0
+        </a>
+      )}
     </>
   )
 }

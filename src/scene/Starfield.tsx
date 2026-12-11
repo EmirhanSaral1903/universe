@@ -1,118 +1,163 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useCatalog, type Catalog } from '../data/stars'
+import { poleToScene } from '../lib/orbit'
+import { useStore } from '../store'
+import { skyVertex, starFragment } from './starShader'
 
-const vertex = /* glsl */ `
-  #include <common>
-  #include <logdepthbuf_pars_vertex>
-  attribute float size;
-  attribute vec3 color;
-  varying vec3 vColor;
-  uniform float uPixelRatio;
-  void main() {
-    vColor = color;
-    gl_PointSize = size * uPixelRatio;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    #include <logdepthbuf_vertex>
-  }
-`
-const fragment = /* glsl */ `
-  #include <logdepthbuf_pars_fragment>
-  varying vec3 vColor;
-  void main() {
-    #include <logdepthbuf_fragment>
-    float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d);
-    a = a * a;
-    gl_FragColor = vec4(vColor * a, a);
-  }
-`
+const R = 5000
+const uniforms = () => ({
+  uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+  uScale: { value: 1 },
+})
 
-// Yıldız renkleri (sıcak mavi → soğuk kırmızı) ve görülme olasılıkları
-const PALETTE: [number, [number, number, number]][] = [
-  [0.08, [0.62, 0.74, 1.0]],
-  [0.2, [0.82, 0.88, 1.0]],
-  [0.3, [1.0, 1.0, 1.0]],
-  [0.22, [1.0, 0.94, 0.8]],
-  [0.12, [1.0, 0.82, 0.6]],
-  [0.08, [1.0, 0.68, 0.5]],
-]
+const material = (u: ReturnType<typeof uniforms>) => (
+  <shaderMaterial
+    vertexShader={skyVertex}
+    fragmentShader={starFragment}
+    uniforms={u}
+    transparent
+    depthWrite={false}
+    blending={THREE.AdditiveBlending}
+  />
+)
 
-function pickColor(r: number) {
-  let acc = 0
-  for (const [p, c] of PALETTE) {
-    acc += p
-    if (r < acc) return c
-  }
-  return PALETTE[2][1]
+/** Galaktik eksenler (J2000): kuzey galaktik kutup, galaktik merkez, l = 90° */
+function galacticBasis() {
+  const north = poleToScene(192.85948, 27.12825)
+  const center = poleToScene(266.40499, -28.93617)
+  const y = new THREE.Vector3().crossVectors(north, center)
+  return { north, center, y }
 }
 
-/** Arka plan yıldızları + Samanyolu bandı. Kamerayla birlikte hareket eder (sonsuz uzaklık hissi). */
-export function Starfield() {
-  const group = useRef<THREE.Group>(null!)
-  const { geometry, uniforms } = useMemo(() => {
-    const R = 5000
-    const bright = 9000
+/** Samanyolu: galaktik düzlem boyunca yoğunlaşan, merkeze (Yay) doğru parlayan sönük yıldız tozu */
+function MilkyWay() {
+  const { geometry, u } = useMemo(() => {
+    const { north, center, y } = galacticBasis()
     const band = 45000
-    const n = bright + band
+    const fill = 7000
+    const n = band + fill
     const pos = new Float32Array(n * 3)
     const col = new Float32Array(n * 3)
-    const size = new Float32Array(n)
-    // Galaktik düzlem ekliptiğe ~60° eğik
-    const tilt = new THREE.Matrix4().makeRotationX(60 * (Math.PI / 180)).multiply(new THREE.Matrix4().makeRotationZ(0.4))
+    const mag = new Float32Array(n)
     const v = new THREE.Vector3()
     const gauss = () => {
-      let u = 0, w = 0
-      while (u === 0) u = Math.random()
-      while (w === 0) w = Math.random()
-      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w)
+      let a = 0, b = 0
+      while (a === 0) a = Math.random()
+      while (b === 0) b = Math.random()
+      return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b)
     }
     for (let i = 0; i < n; i++) {
-      if (i < bright) {
-        // Tüm göğe dağılmış, parlaklığı değişen yıldızlar
-        const u = Math.random() * 2 - 1
-        const th = Math.random() * Math.PI * 2
-        const s = Math.sqrt(1 - u * u)
-        v.set(s * Math.cos(th), u, s * Math.sin(th))
-        const c = pickColor(Math.random())
-        const b = 0.35 + Math.pow(Math.random(), 3) * 1.4
-        col.set([c[0] * b, c[1] * b, c[2] * b], i * 3)
-        size[i] = 1.4 + Math.pow(Math.random(), 10) * 6
+      let lat: number, lon: number, warmP: number, m: number, glow = 1
+      if (i < band) {
+        lon = Math.random() * Math.PI * 2
+        const dl = Math.atan2(Math.sin(lon), Math.cos(lon))
+        const core = Math.exp(-(dl * dl) / 0.9)
+        lat = gauss() * (0.06 + 0.11 * core)
+        warmP = 0.3 + 0.45 * core
+        m = 8.5 - core * 1.2 - Math.random() * 1.3
+        glow = (0.9 + core * 1.6) * (0.5 + Math.random() * 0.9)
       } else {
-        // Samanyolu: düzlem etrafında yoğunlaşan sönük yıldız tozu
-        const th = Math.random() * Math.PI * 2
-        const core = Math.exp(-Math.pow(Math.atan2(Math.sin(th - 1.2), Math.cos(th - 1.2)), 2) / 1.2)
-        const lat = gauss() * (0.07 + 0.1 * core)
-        v.set(Math.cos(lat) * Math.cos(th), Math.sin(lat), Math.cos(lat) * Math.sin(th)).applyMatrix4(tilt)
-        const warm = Math.random() < 0.3 + 0.4 * core
-        const b = (0.1 + Math.random() * 0.22) * (0.6 + core * 0.8)
-        const c = warm ? [1.0, 0.86, 0.7] : [0.8, 0.86, 1.0]
-        col.set([c[0] * b, c[1] * b, c[2] * b], i * 3)
-        size[i] = 1.0 + Math.random() * 1.6
+        // Göğe dağılmış, çıplak göz sınırının hemen altındaki yıldızlar
+        lon = Math.random() * Math.PI * 2
+        lat = Math.asin(Math.random() * 2 - 1)
+        warmP = 0.4
+        m = 7 + Math.random() * 1.6
       }
+      v.copy(center).multiplyScalar(Math.cos(lat) * Math.cos(lon))
+        .addScaledVector(y, Math.cos(lat) * Math.sin(lon))
+        .addScaledVector(north, Math.sin(lat))
       pos.set([v.x * R, v.y * R, v.z * R], i * 3)
+      const c = Math.random() < warmP ? [1.0, 0.86, 0.72] : [0.8, 0.86, 1.0]
+      col.set([c[0] * glow, c[1] * glow, c[2] * glow], i * 3)
+      mag[i] = m
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    g.setAttribute('size', new THREE.BufferAttribute(size, 1))
-    return { geometry: g, uniforms: { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } } }
+    g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
+    return { geometry: g, u: uniforms() }
   }, [])
+  u.uScale.value = 1
+  return (
+    <points geometry={geometry} frustumCulled={false} renderOrder={-2}>
+      {material(u)}
+    </points>
+  )
+}
+
+/** Çıplak gözle görülen gerçek yıldızlar (HYG), gerçek gökyüzü konumlarında */
+function SkyStars({ cat }: { cat: Catalog }) {
+  const { geometry, u } = useMemo(() => {
+    const n = cat.stars.length - 1 // Güneş hariç
+    const pos = new Float32Array(n * 3)
+    const col = new Float32Array(n * 3)
+    const mag = new Float32Array(n)
+    for (let i = 1; i <= n; i++) {
+      const j = i - 1
+      pos.set([cat.dir[i * 3] * R, cat.dir[i * 3 + 1] * R, cat.dir[i * 3 + 2] * R], j * 3)
+      col.set([cat.color[i * 3], cat.color[i * 3 + 1], cat.color[i * 3 + 2]], j * 3)
+      mag[j] = cat.stars[i].mag
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
+    return { geometry: g, u: uniforms() }
+  }, [cat])
+  return (
+    <points geometry={geometry} frustumCulled={false} renderOrder={-1}>
+      {material(u)}
+    </points>
+  )
+}
+
+/** Takımyıldız çizgileri (gök küresi üzerinde) */
+function ConstellationLines({ cat }: { cat: Catalog }) {
+  const geometry = useMemo(() => {
+    const pts: number[] = []
+    const a = new THREE.Vector3()
+    const b = new THREE.Vector3()
+    const r = R * 0.98
+    for (const [, polys] of cat.lines) {
+      for (const poly of polys) {
+        for (let k = 1; k < poly.length; k++) {
+          poleToScene(poly[k - 1][0], poly[k - 1][1], a).multiplyScalar(r)
+          poleToScene(poly[k][0], poly[k][1], b).multiplyScalar(r)
+          pts.push(a.x, a.y, a.z, b.x, b.y, b.z)
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
+    return g
+  }, [cat])
+  return (
+    <lineSegments geometry={geometry} frustumCulled={false} renderOrder={-1}>
+      <lineBasicMaterial color="#5f86c9" transparent opacity={0.24} depthWrite={false} />
+    </lineSegments>
+  )
+}
+
+/**
+ * Arka plan gökyüzü. Kamerayla birlikte hareket eder (sonsuz uzaklık).
+ * Güneş Sistemi görünümünde gerçek yıldızlar da çizilir; yıldız haritasında yıldızlar 3B olduğu için
+ * yalnızca Samanyolu kalır.
+ */
+export function Starfield() {
+  const group = useRef<THREE.Group>(null!)
+  const cat = useCatalog()
+  const mode = useStore((s) => s.mode)
+  const showLines = useStore((s) => s.showConstellations)
 
   useFrame(({ camera }) => group.current.position.copy(camera.position))
 
   return (
     <group ref={group}>
-      <points geometry={geometry} frustumCulled={false} renderOrder={-1}>
-        <shaderMaterial
-          vertexShader={vertex}
-          fragmentShader={fragment}
-          uniforms={uniforms}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </points>
+      <MilkyWay />
+      {cat && mode === 'solar' && <SkyStars cat={cat} />}
+      {cat && mode === 'solar' && showLines && <ConstellationLines cat={cat} />}
     </group>
   )
 }

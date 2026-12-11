@@ -53,6 +53,9 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 .toolbar .lang { display: flex; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--border); }
 .toolbar .lang button { padding: 6px 8px; font-weight: 600; font-size: 12px; }
 
+/* ---- Görünüm seçici ---- */
+.toolbar .modes { display: flex; gap: 2px; margin-right: 6px; padding-right: 6px; border-right: 1px solid var(--border); }
+
 /* ---- Cisim listesi ---- */
 .bodies {
   top: 50%;
@@ -147,6 +150,26 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
 .label:hover { background: color-mix(in srgb, var(--c), transparent 70%); }
 .label.active { background: color-mix(in srgb, var(--c), transparent 55%); color: #fff; }
 
+/* Yıldız haritası etiketleri: tek katmanda, her karede konumlanır */
+.star-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+.label.star {
+  --c: #8fb1e8;
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 11px;
+  padding: 1px 7px;
+  background: rgba(8, 12, 24, 0.35);
+  transition: opacity 0.2s, background 0.15s;
+  will-change: transform;
+}
+.label.star.active { --c: #ffb347; }
+
+/* ---- Yıldız listesi ---- */
+.bodies h4 { margin: 8px 10px 4px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.bodies h4:first-child { margin-top: 4px; }
+.bodies button small.d { font-variant-numeric: tabular-nums; }
+
 @media (max-width: 900px) {
   .bodies, .hint { display: none; }
   .info { left: 16px; width: auto; top: auto; height: 50%; }
@@ -194,6 +217,7 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
   border: 1px solid color-mix(in srgb, var(--c), transparent 65%); border-radius: 999px;
 }
 .chips button:hover { background: color-mix(in srgb, var(--c), transparent 80%); }
+.chips.static span { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: #c9d1e2; }
 .chips i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .info .back { margin-top: 14px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); }
 

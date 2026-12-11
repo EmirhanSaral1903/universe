@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Scene } from './scene/Scene'
 import { BodyList, Hint, TimeBar, TopBar } from './ui/Hud'
 import { InfoPanel } from './ui/InfoPanel'
+import { StarList, StarPanel } from './ui/Stars'
 import { useStore } from './store'
 import { useT } from './i18n'
 
@@ -17,9 +18,13 @@ function Loader() {
 }
 
 export default function App() {
+  const solar = useStore((s) => s.mode === 'solar')
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') useStore.getState().select(null)
+      if (e.key === 'Escape') {
+        useStore.getState().select(null)
+        useStore.getState().selectStar(null)
+      }
       if (e.key === ' ' && (e.target as HTMLElement).tagName !== 'BUTTON') {
         e.preventDefault()
         useStore.getState().togglePause()
@@ -33,9 +38,9 @@ export default function App() {
     <div className="app">
       <Scene />
       <TopBar />
-      <BodyList />
-      <InfoPanel />
-      <TimeBar />
+      {solar ? <BodyList /> : <StarList />}
+      {solar ? <InfoPanel /> : <StarPanel />}
+      {solar && <TimeBar />}
       <Hint />
       <Loader />
     </div>

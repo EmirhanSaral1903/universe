@@ -1,13 +1,25 @@
 # universe
 
-Tarayıcıda çalışan interaktif 3B evren haritası. İlk aşama: **Güneş Sistemi**.
+Tarayıcıda çalışan interaktif 3B evren haritası. Şu an iki görünüm var: **Güneş Sistemi** ve **Yıldız Komşuluğu**.
+
+### Güneş Sistemi
 
 - Gezegenler JPL yörünge elemanlarıyla hesaplanan **gerçek konumlarında**
 - 16 büyük uydu **gerçek konumlarında** (Ay: analitik seri; diğerleri: JPL Horizons verisi)
 - Gezegen eksenleri IAU kutup yönlerinde (halkalar ve uydu yörüngeleri gerçek düzlemlerinde)
 - Tıklayınca ayrıntılı bilgi paneli, canlı uzaklıklar
 - Zaman kontrolü (gerçek zaman → 1 yıl/sn, geri sarma, tarih)
-- Türkçe / İngilizce arayüz
+- **Gerçek ölçek modu**: görsel olarak sıkıştırılmış ölçekten gerçek uzaklık/boyut oranlarına yumuşak geçiş
+- Arka planda **gerçek gökyüzü**: çıplak gözle görülen ~8.900 yıldız gerçek konumlarında, galaktik düzleme
+  hizalı Samanyolu, isteğe bağlı takımyıldız çizgileri
+
+### Yıldız Komşuluğu
+- ~11.600 yıldız (V ≤ 6,5 + 25 parsek içindeki tüm yıldızlar) Güneş'ten gerçek 3B uzaklıklarında (1 birim = 1 ışık yılı)
+- Parlaklıklar kameranın bulunduğu yerden hesaplanır: yıldızlar arasında uçtukça değişir
+- Tıklayınca bilgi paneli: uzaklık, tayf türü, sıcaklık, ışınım gücü, tahmini yarıçap, takımyıldız, katalog adları
+- En yakın ve en parlak yıldız listeleri
+
+Türkçe / İngilizce arayüz.
 
 ## Çalıştırma
 
@@ -31,6 +43,10 @@ npm run dev
 
 Uydu verisi `node scripts/fetch-moon-ephemeris.mjs` ile yeniden üretilebilir (2000–2050 yıllık epoklar).
 
+Yıldız verisi `node scripts/build-stars.mjs <hygdata_v41.csv> <constellations.lines.json>` ile üretilir.
+Yıldız sıcaklıkları tayf türünden (Pecaut & Mamajek 2013), toplam ışınım gücü bolometrik düzeltmeyle
+(Torres 2010), yarıçap Stefan–Boltzmann bağıntısıyla tahmin edilir.
+
 ## Teknoloji
 
 Vite · React · TypeScript · Three.js · React Three Fiber · drei · postprocessing · Zustand
@@ -42,3 +58,6 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Uydu efemerisi: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/); Ay: P. Schlyter, *How to compute planetary positions*
 - Kutup yönleri: IAU WGCCRE 2015 (Archinal ve ark., 2018)
 - Gezegen dokuları: [Solar System Scope](https://www.solarsystemscope.com/textures/) — CC BY 4.0
+- Yıldız kataloğu: [HYG Database v4.1](https://github.com/astronexus/HYG-Database) — CC BY-SA 4.0
+  (`public/data/stars.json` bu verinin türevidir ve aynı lisansla paylaşılır)
+- Takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial) — BSD-3-Clause

@@ -30,6 +30,7 @@ const dir = new THREE.Vector3()
  */
 export function CameraRig() {
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null
+  const camera = useThree((s) => s.camera)
   const selected = useStore((s) => s.selected)
   const homeTick = useStore((s) => s.homeTick)
   const mode = useRef<'idle' | 'fly' | 'follow' | 'home'>('idle')
@@ -62,22 +63,22 @@ export function CameraRig() {
     if (!useStore.getState().selected) mode.current = 'home'
   }, [realScale])
 
-  const offset = useRef(0)
+  // Yıldız haritasından dönüşte kamera uzaktan Güneş Sistemi'ne yaklaşır
+  const appMode = useStore((s) => s.mode)
+  const prevMode = useRef(appMode)
+  useEffect(() => {
+    const was = prevMode.current
+    prevMode.current = appMode
+    if (was === appMode || appMode !== 'solar') return
+    camera.position.setLength(6000)
+    controls?.target.set(0, 0, 0)
+    mode.current = 'home'
+  }, [appMode, camera, controls])
 
   // Öncelik 0.5: tüm cisimlerin konumları (öncelik 0) güncellendikten sonra,
   // EffectComposer'ın çizimi (öncelik 1) öncesinde çalışır.
-  useFrame(({ camera, size }, dt) => {
-    // Bilgi paneli açıkken görüntü merkezini sola kaydır (gezegen panelin arkasında kalmasın)
-    const wantOffset = selected && size.width > 900 ? 190 : 0
-    const prevOffset = offset.current
-    offset.current += (wantOffset - offset.current) * Math.min(1, dt * 5)
-    if (Math.abs(offset.current) < 0.5 && wantOffset === 0) {
-      if (prevOffset !== 0) (camera as THREE.PerspectiveCamera).clearViewOffset()
-      offset.current = 0
-    } else {
-      ;(camera as THREE.PerspectiveCamera).setViewOffset(size.width, size.height, offset.current, 0, size.width, size.height)
-    }
-
+  useFrame(({ camera }, dt) => {
+    if (useStore.getState().mode !== 'solar') return
     if (!controls) return
     const k = 1 - Math.pow(0.025, Math.min(dt, 0.1))
 
@@ -143,5 +144,25 @@ export function CameraRig() {
     }
   }, 0.5)
 
+  return null
+}
+
+/** Bilgi paneli açıkken görüntü merkezini sola kaydırır (seçilen cisim panelin arkasında kalmasın) */
+export function ViewOffset() {
+  const offset = useRef(0)
+  useFrame(({ camera, size }, dt) => {
+    const st = useStore.getState()
+    const open = st.mode === 'solar' ? st.selected != null : st.selectedStar != null
+    const wantOffset = open && size.width > 900 ? 190 : 0
+    const prevOffset = offset.current
+    offset.current += (wantOffset - offset.current) * Math.min(1, dt * 5)
+    const cam = camera as THREE.PerspectiveCamera
+    if (Math.abs(offset.current) < 0.5 && wantOffset === 0) {
+      if (prevOffset !== 0) cam.clearViewOffset()
+      offset.current = 0
+    } else {
+      cam.setViewOffset(size.width, size.height, offset.current, 0, size.width, size.height)
+    }
+  }, 0.4)
   return null
 }

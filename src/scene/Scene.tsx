@@ -7,9 +7,10 @@ import { BODIES } from '../data/bodies'
 import { stepScale } from '../lib/scale'
 import { clock, simDaysPerSecond, useStore } from '../store'
 import { AsteroidBelt } from './AsteroidBelt'
-import { CameraRig, HOME_POSITION } from './CameraRig'
+import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
+import { StarMap } from './StarMap'
 import { Starfield } from './Starfield'
 import { Sun } from './Sun'
 
@@ -30,6 +31,7 @@ function ClockDriver() {
 
 export function Scene() {
   const planets = BODIES.filter((b) => b.kind === 'planet')
+  const mode = useStore((s) => s.mode)
 
   return (
     <Canvas
@@ -45,16 +47,23 @@ export function Scene() {
       <ambientLight intensity={0.05} />
       <ScaleDriver />
       <Starfield />
-      {/* Dokular yüklenene kadar askıda kalır; ClockDriver ilk karede yükleme ekranını kapatır */}
-      <Suspense fallback={null}>
-        <ClockDriver />
-        <Sun />
-        {planets.map((p) => <Planet key={p.id} body={p} />)}
-      </Suspense>
-      <Orbits />
-      <AsteroidBelt />
+      {mode === 'solar' ? (
+        <>
+          {/* Dokular yüklenene kadar askıda kalır; ClockDriver ilk karede yükleme ekranını kapatır */}
+          <Suspense fallback={null}>
+            <ClockDriver />
+            <Sun />
+            {planets.map((p) => <Planet key={p.id} body={p} />)}
+          </Suspense>
+          <Orbits />
+          <AsteroidBelt />
+        </>
+      ) : (
+        <StarMap />
+      )}
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />
+      <ViewOffset />
       <EffectComposer multisampling={4}>
         <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.2} intensity={1.1} radius={0.75} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
