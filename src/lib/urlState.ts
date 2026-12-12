@@ -1,6 +1,7 @@
 import { BODY_MAP } from '../data/bodies'
 import { COSMOS_MAP } from '../data/cosmos'
 import { SPACECRAFT_MAP } from '../data/spacecraft'
+import { TOUR_MAP } from '../data/tours'
 import { GALAXY_MAP } from '../data/galaxy'
 import { loadCatalog, starName } from '../data/stars'
 import { useStore, type Mode } from '../store'
@@ -19,6 +20,12 @@ const TITLE = { tr: 'Evren', en: 'Universe' }
 /** Sayfa açılırken URL'deki durumu uygular */
 export function applyUrlState() {
   const p = new URLSearchParams(location.search)
+  // ?tour=edge: tur doğrudan başlar
+  const tour = p.get('tour')
+  if (tour && TOUR_MAP[tour]) {
+    useStore.getState().startTour(tour)
+    return
+  }
   const v = p.get('v') as Mode | null
   const mode: Mode = v && MODES.includes(v) ? v : 'solar'
   const st = useStore.getState()
@@ -82,6 +89,11 @@ export function syncUrlState() {
       }
     }
     if (st.mode === 'stars' && st.showExoplanets) p.set('x', '1')
+    // Tur sürerken bağlantı turun kendisini paylaşsın
+    if (st.tour) {
+      for (const k of [...p.keys()]) p.delete(k)
+      p.set('tour', st.tour)
+    }
     const q = p.toString()
     const url = location.pathname + (q ? `?${q}` : '')
     if (url !== location.pathname + location.search) history.replaceState(null, '', url)
@@ -92,7 +104,7 @@ export function syncUrlState() {
     if (
       s.mode !== prev.mode || s.selected !== prev.selected || s.selectedStar !== prev.selectedStar ||
       s.selectedPlanet !== prev.selectedPlanet || s.showExoplanets !== prev.showExoplanets ||
-      s.selectedGalaxy !== prev.selectedGalaxy || s.selectedCosmos !== prev.selectedCosmos || s.realScale !== prev.realScale || s.lang !== prev.lang
+      s.selectedGalaxy !== prev.selectedGalaxy || s.selectedCosmos !== prev.selectedCosmos || s.tour !== prev.tour || s.realScale !== prev.realScale || s.lang !== prev.lang
     ) update()
   })
 }

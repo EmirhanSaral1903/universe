@@ -47,6 +47,14 @@ interface State {
   reverse: boolean
   speedIndex: number
   showOrbits: boolean
+  /** Rehberli tur: etkin turun kimliği ve adımı */
+  tour: string | null
+  tourStep: number
+  tourPaused: boolean
+  startTour: (id: string) => void
+  stopTour: () => void
+  setTourStep: (i: number) => void
+  toggleTourPause: () => void
   /** Güneş Sistemi görünümünde uzay araçları */
   showSpacecraft: boolean
   toggleSpacecraft: () => void
@@ -89,6 +97,13 @@ export const useStore = create<State>((set) => ({
   reverse: false,
   speedIndex: 2,
   showOrbits: true,
+  tour: null,
+  tourStep: 0,
+  tourPaused: false,
+  startTour: (tour) => set({ tour, tourStep: 0, tourPaused: false }),
+  stopTour: () => set({ tour: null, tourStep: 0, tourPaused: false }),
+  setTourStep: (tourStep) => set({ tourStep }),
+  toggleTourPause: () => set((s) => ({ tourPaused: !s.tourPaused })),
   showSpacecraft: true,
   toggleSpacecraft: () => set((s) => ({ showSpacecraft: !s.showSpacecraft })),
   showLabels: true,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
 import { SPACECRAFT } from '../data/spacecraft'
+import { TourMenu } from './Tour'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
 import { SPEEDS, clock, useStore } from '../store'
@@ -36,6 +37,7 @@ export function TopBar() {
         )}
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
+        <TourMenu />
         <div className="lang">
           <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>

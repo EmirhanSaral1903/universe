@@ -6,6 +6,7 @@ import { StarList, StarPanel } from './ui/Stars'
 import { CosmosList, CosmosPanel } from './ui/Cosmos'
 import { GalaxyList, GalaxyPanel } from './ui/Galaxy'
 import { Search } from './ui/Search'
+import { TourPlayer } from './ui/Tour'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
 import { useT } from './i18n'
@@ -25,10 +26,11 @@ function Loader() {
 export default function App() {
   const mode = useStore((s) => s.mode)
   const solar = mode === 'solar'
+  const touring = useStore((s) => s.tour != null)
   const [webgl] = useState(hasWebGL)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !useStore.getState().tour) {
         useStore.getState().select(null)
         useStore.getState().selectStar(null)
         useStore.getState().selectGalaxy(null)
@@ -55,9 +57,11 @@ export default function App() {
       )}
       <TopBar />
       <Search />
-      {solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : <CosmosList />}
-      {solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : <CosmosPanel />}
-      {solar && <TimeBar />}
+      {/* Tur sırasında yan paneller kapanır; açıklamayı tur kartı verir */}
+      {!touring && (solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : <CosmosList />)}
+      {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : <CosmosPanel />)}
+      {solar && !touring && <TimeBar />}
+      <TourPlayer />
       <Hint />
       {webgl && <Loader />}
     </div>
