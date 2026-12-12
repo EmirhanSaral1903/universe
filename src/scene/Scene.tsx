@@ -6,12 +6,12 @@ import { ToneMappingMode } from 'postprocessing'
 import { BODIES } from '../data/bodies'
 import { stepScale } from '../lib/scale'
 import { clock, simDaysPerSecond, useStore } from '../store'
-import { AsteroidBelt } from './AsteroidBelt'
 import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
 import { DETAIL } from './galaxyModels'
 import { Starfield } from './Starfield'
+import { SmallBodies } from './SmallBodies'
 import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
 
@@ -69,7 +69,7 @@ export function Scene() {
             {planets.map((p) => <Planet key={p.id} body={p} />)}
           </Suspense>
           <Orbits />
-          <AsteroidBelt />
+          <SmallBodies />
           <Spacecraft />
         </>
       ) : (

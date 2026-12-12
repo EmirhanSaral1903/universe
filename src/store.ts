@@ -58,6 +58,9 @@ interface State {
   /** Güneş Sistemi görünümünde uzay araçları */
   showSpacecraft: boolean
   toggleSpacecraft: () => void
+  /** Asteroitler, cüce gezegenler ve kuyruklu yıldızlar */
+  showSmallBodies: boolean
+  toggleSmallBodies: () => void
   showLabels: boolean
   homeTick: number
   realScale: boolean
@@ -106,6 +109,8 @@ export const useStore = create<State>((set) => ({
   toggleTourPause: () => set((s) => ({ tourPaused: !s.tourPaused })),
   showSpacecraft: true,
   toggleSpacecraft: () => set((s) => ({ showSpacecraft: !s.showSpacecraft })),
+  showSmallBodies: true,
+  toggleSmallBodies: () => set((s) => ({ showSmallBodies: !s.showSmallBodies })),
   showLabels: true,
   homeTick: 0,
   realScale: false,

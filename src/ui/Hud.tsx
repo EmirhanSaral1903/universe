@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
+import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBodies'
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
 import { useT } from '../i18n'
@@ -11,6 +12,7 @@ export function TopBar() {
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
     mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets, showSpacecraft, toggleSpacecraft,
+    showSmallBodies, toggleSmallBodies,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -27,10 +29,15 @@ export function TopBar() {
           <button className={mode === 'cosmos' ? 'on' : ''} onClick={() => setMode('cosmos')}>{t('modeCosmos')}</button>
         </div>
         {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
-        {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
-        {solar && <button className={showSpacecraft ? 'on' : ''} onClick={toggleSpacecraft}>{t('spacecraft')}</button>}
         {solar && (
-          <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
+          <LayerMenu
+            items={[
+              [t('orbits'), showOrbits, toggleOrbits],
+              [t('spacecraft'), showSpacecraft, toggleSpacecraft],
+              [t('smallBodies'), showSmallBodies, toggleSmallBodies],
+              [t('constellations'), showConstellations, toggleConstellations],
+            ]}
+          />
         )}
         {mode === 'stars' && (
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
@@ -51,6 +58,42 @@ export function TopBar() {
   )
 }
 
+/** Güneş Sistemi katmanları: açılır onay listesi (araç çubuğu tek satırda kalsın) */
+function LayerMenu({ items }: { items: [string, boolean, () => void][] }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
+  }, [open])
+  return (
+    <div className="tour-menu" ref={ref}>
+      <button className={open ? 'on' : ''} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {t('layers')} ▾
+      </button>
+      {open && (
+        <div className="panel layer-list" role="menu">
+          {items.map(([label, on, toggle]) => (
+            <button key={label} role="menuitemcheckbox" aria-checked={on} className={on ? 'on' : ''} onClick={toggle}>
+              <span className="check">{on ? '✓' : ''}</span>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const SB_GROUPS: [SmallBodyGroup, 'sbDwarf' | 'sbAsteroid' | 'sbComet' | 'sbInterstellar'][] = [
+  ['dwarf', 'sbDwarf'], ['asteroid', 'sbAsteroid'], ['comet', 'sbComet'], ['interstellar', 'sbInterstellar'],
+]
+
 export function BodyList() {
   const t = useT()
   const lang = useStore((s) => s.lang)
@@ -59,6 +102,7 @@ export function BodyList() {
   // Uydular yalnızca ait oldukları gezegen (ya da kendileri) seçiliyken listelenir
   const expanded = selected && BODY_MAP[selected] ? (BODY_MAP[selected].parent ?? selected) : null
   const showCraft = useStore((s) => s.showSpacecraft)
+  const showSmall = useStore((s) => s.showSmallBodies)
   const moonCount = (id: string) => BODIES.filter((b) => b.parent === id).length
   return (
     <nav className="panel bodies" aria-label={t('bodies')}>
@@ -87,6 +131,18 @@ export function BodyList() {
           ))}
         </>
       )}
+      {showSmall &&
+        SB_GROUPS.map(([g, key]) => (
+          <div key={g} className="group">
+            <h4>{t(key)}</h4>
+            {SMALL_BODIES.filter((b) => b.group === g).map((b) => (
+              <button key={b.id} className={selected === b.id ? 'on' : ''} onClick={() => select(b.id)}>
+                <i className="craft-dot round" style={{ borderColor: GROUP_COLOR[b.group], color: GROUP_COLOR[b.group] }} />
+                {b.name[lang]}
+              </button>
+            ))}
+          </div>
+        ))}
     </nav>
   )
 }
@@ -154,6 +210,10 @@ export function Hint() {
           {' · '}
           <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">
             {t('craftCredits')}: JPL Horizons
+          </a>
+          {' · '}
+          <a href="https://ssd.jpl.nasa.gov/tools/sbdb_query.html" target="_blank" rel="noreferrer">
+            {t('sbCredits')}: JPL SBDB
           </a>
         </div>
       ) : (

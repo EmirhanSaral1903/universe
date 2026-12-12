@@ -7,6 +7,8 @@ import { moonPositionKm } from '../lib/moonPosition'
 import { clock, useStore } from '../store'
 import { isSpacecraft } from '../data/spacecraft'
 import { SpacecraftPanel } from './SpacecraftPanel'
+import { isSmallBody } from '../data/smallBodies'
+import { SmallBodyPanel } from './SmallBodyPanel'
 
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }
 
@@ -43,6 +45,7 @@ function liveDistances(body: Body) {
 
 export function InfoPanel() {
   const selected = useStore((s) => s.selected)
+  if (isSmallBody(selected)) return <SmallBodyPanel id={selected} />
   return isSpacecraft(selected) ? <SpacecraftPanel id={selected} /> : <BodyPanel />
 }
 

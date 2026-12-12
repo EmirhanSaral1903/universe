@@ -42,8 +42,11 @@ function positionFromE(k: ReturnType<typeof elementsAt>, E: number, out: Vector3
 
 /** Eksantrik anomaliden ekliptik konum (sahne eksenlerinde). Açılar radyan: I eğiklik, node düğüm boylamı, w periapsis argümanı. */
 export function keplerPoint(a: number, e: number, I: number, node: number, w: number, E: number, out: Vector3) {
-  const xp = a * (Math.cos(E) - e)
-  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
+  return orbitalToScene(a * (Math.cos(E) - e), a * Math.sqrt(1 - e * e) * Math.sin(E), I, node, w, out)
+}
+
+/** Yörünge düzlemindeki konumu (x: periapsis yönü) ekliptik sahne eksenlerine döndürür */
+export function orbitalToScene(xp: number, yp: number, I: number, node: number, w: number, out: Vector3) {
   const cw = Math.cos(w), sw = Math.sin(w)
   const cO = Math.cos(node), sO = Math.sin(node)
   const cI = Math.cos(I), sI = Math.sin(I)
