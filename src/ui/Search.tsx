@@ -3,13 +3,16 @@ import { BODIES } from '../data/bodies'
 import { COSMOS_OBJECTS } from '../data/cosmos'
 import { SMALL_BODIES } from '../data/smallBodies'
 import { FEATURED_SATS } from '../data/satellites'
+import { KIND_NAME, MESSIER } from '../data/messier'
+import { poleToScene } from '../lib/orbit'
+import { altAz, horizonFrame } from '../lib/sky'
 import { SPACECRAFT } from '../data/spacecraft'
 import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
 import { LY_PER_PC, designations, shortDesignation, starName, useCatalog, type Catalog } from '../data/stars'
 import { useT } from '../i18n'
 import { planetKindName } from './Exoplanets'
-import { useStore, type Mode } from '../store'
+import { clock, skyLook, useStore, type Mode } from '../store'
 
 interface Hit {
   key: string
@@ -127,6 +130,23 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
         const s = useStore.getState()
         if (!s.showSpacecraft) s.toggleSpacecraft()
         s.select(c.id)
+      },
+    })
+  }
+  for (const o of MESSIER) {
+    // "M42", "m 42", "NGC 1976" ya da adıyla
+    const m = bestMatch(q, [`m${o.m}`, `m ${o.m}`, `messier ${o.m}`, o.ngc, o.name.tr, o.name.en].filter(Boolean))
+    if (m < 0) continue
+    hits.push({
+      key: 'dso:' + o.id, label: o.name[lang] ? `M${o.m} · ${o.name[lang]}` : `M${o.m}`, sub: KIND_NAME[o.kind][lang], mode: 'sky', score: m + 0.12,
+      go: () => {
+        st.setMode('sky')
+        const s = useStore.getState()
+        if (!s.showDeepSky) s.toggleDeepSky()
+        s.selectSky(o.id)
+        const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
+        const p = altAz(poleToScene(o.ra, o.dec), f)
+        skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
       },
     })
   }

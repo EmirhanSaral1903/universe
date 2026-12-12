@@ -3,8 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Html, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { BODIES, BODY_MAP } from '../data/bodies'
+import { KIND_COLOR, MESSIER, type Messier, type MessierKind } from '../data/messier'
 import { starName, useCatalog, type Catalog } from '../data/stars'
 import { dirFromAltAz, horizonFrame, moonDirection, planetDirection } from '../lib/sky'
+import { poleToScene } from '../lib/orbit'
 import { dotTexture, TEXTURES } from '../lib/textures'
 import { clock, skyLook, useStore } from '../store'
 import { ConstellationLines, MilkyWay } from './Starfield'
@@ -448,6 +450,107 @@ function MoonLabel() {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Derin uzay nesneleri (Messier)
+// ---------------------------------------------------------------------------
+
+/** Türüne göre harita simgesi (gökyüzü atlaslarındaki geleneksel işaretler) */
+function symbolTexture(kind: MessierKind) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  g.strokeStyle = '#fff'
+  g.lineWidth = 4
+  g.beginPath()
+  if (kind === 'gc') {
+    g.arc(32, 32, 24, 0, Math.PI * 2)
+    g.moveTo(8, 32); g.lineTo(56, 32); g.moveTo(32, 8); g.lineTo(32, 56)
+  } else if (kind === 'oc') {
+    g.setLineDash([7, 6])
+    g.arc(32, 32, 24, 0, Math.PI * 2)
+  } else if (kind === 'gal') {
+    g.ellipse(32, 32, 27, 13, -0.5, 0, Math.PI * 2)
+  } else if (kind === 'pn') {
+    g.arc(32, 32, 13, 0, Math.PI * 2)
+    g.moveTo(32, 4); g.lineTo(32, 19); g.moveTo(32, 45); g.lineTo(32, 60)
+    g.moveTo(4, 32); g.lineTo(19, 32); g.moveTo(45, 32); g.lineTo(60, 32)
+  } else {
+    g.rect(10, 10, 44, 44)
+  }
+  g.stroke()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+function DeepSky() {
+  const lang = useStore((s) => s.lang)
+  const show = useStore((s) => s.showDeepSky)
+  const showLabels = useStore((s) => s.showLabels)
+  const selected = useStore((s) => s.skySelected)
+  const selectSky = useStore((s) => s.selectSky)
+  const textures = useMemo(
+    () => Object.fromEntries((['gc', 'oc', 'gal', 'pn', 'neb', 'snr'] as MessierKind[]).map((k) => [k, symbolTexture(k)])),
+    [],
+  )
+  const dirs = useMemo(() => MESSIER.map((o) => poleToScene(o.ra, o.dec)), [])
+  const sprites = useRef<(THREE.Sprite | null)[]>([])
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const size = useThree((s) => s.size)
+
+  useFrame(() => {
+    const vis = starVisibility()
+    const tanHalf = Math.tan((skyLook.fov * Math.PI) / 360)
+    const minScale = (16 / size.height) * 2 * tanHalf
+    MESSIER.forEach((o: Messier, k) => {
+      const sp = sprites.current[k]
+      if (!sp) return
+      const up = dirs[k].dot(skyNow.frame.up) > 0
+      const active = selected === o.id
+      // Gerçek görünen boyut simgeden büyükse (M31, Ülker) gerçek boyutla çizilir
+      const s = Math.max(minScale, ((o.sizeArcmin / 60) * Math.PI) / 180) * (active ? 1.4 : 1)
+      sp.scale.set(s, s, 1)
+      ;(sp.material as THREE.SpriteMaterial).opacity = (active ? 1 : 0.75) * Math.max(vis, active ? 0.6 : 0)
+      const el = labels.current[k]
+      if (el) {
+        const showIt = up && (active || (vis > 0.3 && ((o.mag ?? 99) <= 6 || skyLook.fov < 40)))
+        el.style.opacity = showIt ? '1' : '0'
+        el.style.pointerEvents = showIt ? 'auto' : 'none'
+      }
+    })
+  })
+
+  if (!show) return null
+  return (
+    <>
+      {MESSIER.map((o, k) => (
+        <group key={o.id} position={dirs[k].clone().multiplyScalar(STAR_R * 0.96)}>
+          <sprite
+            ref={(s) => void (sprites.current[k] = s)}
+            renderOrder={3}
+            onClick={(e) => (e.stopPropagation(), selectSky(o.id))}
+          >
+            <spriteMaterial map={textures[o.kind]} color={KIND_COLOR[o.kind]} sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+          </sprite>
+          {showLabels && (
+            <Html zIndexRange={[11, 0]} style={{ pointerEvents: 'none' }}>
+              <div
+                ref={(el) => void (labels.current[k] = el)}
+                className={'sky-dso-label' + (selected === o.id ? ' active' : '')}
+                style={{ ['--c' as string]: KIND_COLOR[o.kind] }}
+                onClick={() => selectSky(o.id)}
+              >
+                M{o.m}
+                {o.name[lang] && (o.mag ?? 99) <= 5 ? ` · ${o.name[lang]}` : ''}
+              </div>
+            </Html>
+          )}
+        </group>
+      ))}
+    </>
+  )
+}
+
 /** Samanyolu yalnızca karanlıkta görünür */
 function NightOnly({ children }: { children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null!)
@@ -477,6 +580,7 @@ export function SkyView() {
       <Moon />
       <MoonLabel />
       <Planets />
+      <DeepSky />
       <Ground />
       <Cardinals />
     </>

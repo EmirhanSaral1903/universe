@@ -8,7 +8,11 @@ import {
 } from '../data/galaxy'
 import { GAL } from '../lib/galactic'
 import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, DETAIL, cloud, gauss, push, type Cloud } from './galaxyModels'
-import { useStore } from '../store'
+import { clock, skyLook, useStore } from '../store'
+import { Html } from '@react-three/drei'
+import { KIND_COLOR, MESSIER } from '../data/messier'
+import { poleToScene } from '../lib/orbit'
+import { altAz, horizonFrame } from '../lib/sky'
 
 // ---------------------------------------------------------------------------------------------
 // Parçacık shader'ı: dünya biriminde boyutlu, perspektifle küçülen yumuşak noktalar.
@@ -466,12 +470,79 @@ function GalaxyRig() {
   return null
 }
 
+/**
+ * Samanyolu içindeki Messier nesneleri (küme ve bulutsular) gerçek 3B konumlarında.
+ * Küresel kümeler galaktik merkezin çevresinde küresel bir hale oluşturur: Harlow Shapley 1918'de
+ * Güneş'in galaksinin merkezinde olmadığını bu dağılımdan çıkardı.
+ */
+const MW_MESSIER = MESSIER.filter((o) => o.kind !== 'gal')
+const mwPos = MW_MESSIER.map((o) => poleToScene(o.ra, o.dec).multiplyScalar(o.distLy * GLY))
+
+function MessierLayer() {
+  const lang = useStore((s) => s.lang)
+  const show = useStore((s) => s.showLabels)
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setFromPoints(mwPos)
+    g.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(MW_MESSIER.flatMap((o) => new THREE.Color(KIND_COLOR[o.kind]).toArray()), 3),
+    )
+    return g
+  }, [])
+  useFrame(({ camera }) => {
+    // Etiketler yalnızca yaklaşınca: uzaktan galaksi genelinde yazı kalabalığı olmasın
+    mwPos.forEach((p, k) => {
+      const el = labels.current[k]
+      if (!el) return
+      const near = camera.position.distanceTo(p) < 90
+      el.style.opacity = near ? '1' : '0'
+      el.style.pointerEvents = near ? 'auto' : 'none'
+    })
+  })
+  // Etiket: gökyüzü görünümünde bu nesneye dön
+  const openInSky = (id: string, ra: number, dec: number) => {
+    const s = useStore.getState()
+    s.setMode('sky')
+    useStore.getState().selectSky(id)
+    const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
+    const p = altAz(poleToScene(ra, dec), f)
+    skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
+  }
+  return (
+    <>
+      <points geometry={geometry} renderOrder={4}>
+        <pointsMaterial size={5} sizeAttenuation={false} vertexColors transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+      </points>
+      {show &&
+        MW_MESSIER.map((o, k) => (
+          <group key={o.id} position={mwPos[k]}>
+            <Html zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
+              <div
+                ref={(el) => void (labels.current[k] = el)}
+                className="sky-dso-label"
+                style={{ ['--c' as string]: KIND_COLOR[o.kind] }}
+                onClick={() => openInSky(o.id, o.ra, o.dec)}
+                title={lang === 'tr' ? 'Gökyüzünde göster' : 'Show in the sky'}
+              >
+                M{o.m}
+                {o.name[lang] ? ` · ${o.name[lang]}` : ''}
+              </div>
+            </Html>
+          </group>
+        ))}
+    </>
+  )
+}
+
 export function GalaxyMap() {
   return (
     <>
       <Galaxy />
       <SunRing />
       <Markers />
+      <MessierLayer />
       <Labels />
       <Picker />
       <GalaxyRig />

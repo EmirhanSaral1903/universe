@@ -6,7 +6,7 @@ import { StarList, StarPanel } from './ui/Stars'
 import { CosmosList, CosmosPanel } from './ui/Cosmos'
 import { GalaxyList, GalaxyPanel } from './ui/Galaxy'
 import { Search } from './ui/Search'
-import { SkyPanel } from './ui/Sky'
+import { SkyInfo, SkyPanel } from './ui/Sky'
 import { TourPlayer } from './ui/Tour'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
@@ -60,7 +60,7 @@ export default function App() {
       <Search />
       {/* Tur sırasında yan paneller kapanır; açıklamayı tur kartı verir */}
       {!touring && (solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : mode === 'sky' ? <SkyPanel /> : <CosmosList />)}
-      {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? null : <CosmosPanel />)}
+      {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
       {(solar || mode === 'sky') && !touring && <TimeBar />}
       <TourPlayer />
       <Hint />

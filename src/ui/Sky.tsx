@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
 import { PLACES, PLACE_MAP } from '../data/places'
 import { useT } from '../i18n'
-import { bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
+import { CONSTELLATIONS } from '../data/constellations'
+import { KIND_ABOUT, KIND_COLOR, KIND_NAME, MESSIER_MAP } from '../data/messier'
+import { poleToScene } from '../lib/orbit'
+import { altAz, bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
 
 const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
@@ -111,5 +114,71 @@ export function SkyPanel() {
         )
       })}
     </nav>
+  )
+}
+
+/** Gökyüzünde seçili Messier nesnesinin bilgi paneli */
+export function SkyInfo() {
+  const t = useT()
+  const lang = useStore((s) => s.lang)
+  const id = useStore((s) => s.skySelected)
+  const select = useStore((s) => s.selectSky)
+  const observer = useStore((s) => s.observer)
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const h = setInterval(() => setTick((x) => x + 1), 1000)
+    return () => clearInterval(h)
+  }, [])
+  const o = id ? MESSIER_MAP[id] : null
+  if (!o) return null
+
+  const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
+  const fmt = (n: number, d = 0) => n.toLocaleString(loc, { maximumFractionDigits: d })
+  const f = horizonFrame(observer.lat, observer.lon, clock.jd)
+  const pos = altAz(poleToScene(o.ra, o.dec), f)
+  const dist =
+    o.distLy >= 1e6
+      ? `${fmt(o.distLy / 1e6, 1)} ${lang === 'tr' ? 'milyon ışık yılı' : 'million light-years'}`
+      : `${fmt(o.distLy)} ${lang === 'tr' ? 'ışık yılı' : 'light-years'}`
+  const size = o.sizeArcmin >= 60 ? `${fmt(o.sizeArcmin / 60, 1)}°` : `${fmt(o.sizeArcmin, 1)}′`
+  const mag = o.mag ?? 99
+  const how = mag <= 5 ? t('dsoNaked') : mag <= 8.5 ? t('dsoBinoculars') : t('dsoTelescope')
+  const con = CONSTELLATIONS[o.con]
+  const rows: [string, string][] = [
+    [t('dsoType'), KIND_NAME[o.kind][lang]],
+    [t('dsoDistance'), dist],
+    [t('dsoMag'), o.mag != null ? fmt(o.mag, 1) : '—'],
+    [t('dsoSize'), lang === 'tr' ? `${size} (dolunay ≈ 31′)` : `${size} (full Moon ≈ 31′)`],
+    [t('dsoConstellation'), con ? con.name[lang] : o.con],
+    [t('dsoCatalog'), o.ngc ? `M${o.m} · ${o.ngc}` : `M${o.m}`],
+    [t('dsoPosition'), pos.alt > 0 ? `${fmt(pos.alt)}° · ${compass(pos.az, lang)}` : t('skyBelow')],
+    [t('dsoHowToSee'), how],
+  ]
+  return (
+    <aside className="panel info" key={o.id}>
+      <button className="close" onClick={() => select(null)} aria-label={t('close')}>×</button>
+      <header>
+        <div className="swatch" style={{ ['--c' as string]: KIND_COLOR[o.kind] }} />
+        <div>
+          <h2>{o.name[lang] || `Messier ${o.m}`}</h2>
+          <div className="type">{o.name[lang] ? `Messier ${o.m} · ` : ''}{KIND_NAME[o.kind][lang]}</div>
+        </div>
+      </header>
+      <p className="desc">{KIND_ABOUT[o.kind][lang]}</p>
+      <dl className="stats">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <button
+        className="back"
+        onClick={() => (skyLook.target = { az: pos.az, alt: Math.max(pos.alt, 5) })}
+      >
+        {t('dsoLookAt')}
+      </button>
+    </aside>
   )
 }

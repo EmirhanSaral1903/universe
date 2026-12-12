@@ -13,7 +13,7 @@ export function TopBar() {
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
     mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets, showSpacecraft, toggleSpacecraft,
-    showSmallBodies, toggleSmallBodies, showSatellites, toggleSatellites,
+    showSmallBodies, toggleSmallBodies, showSatellites, toggleSatellites, showDeepSky, toggleDeepSky,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -47,6 +47,9 @@ export function TopBar() {
         )}
         {mode === 'sky' && (
           <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
+        )}
+        {mode === 'sky' && (
+          <button className={showDeepSky ? 'on' : ''} onClick={toggleDeepSky}>{t('deepSky')}</button>
         )}
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>

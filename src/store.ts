@@ -47,6 +47,11 @@ interface State {
   /** Gökyüzü görünümünde gözlemcinin yeri */
   observer: Observer
   setObserver: (o: Observer) => void
+  /** Gökyüzü görünümünde seçili derin uzay nesnesi (Messier kimliği) */
+  skySelected: string | null
+  selectSky: (id: string | null) => void
+  showDeepSky: boolean
+  toggleDeepSky: () => void
   setMode: (m: Mode) => void
   /** Yıldız haritasında seçili yıldızın katalog indeksi */
   selectedStar: number | null
@@ -113,11 +118,15 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null,
+            mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 1 ? { speedIndex: 0 } : {}),
           },
     ),
+  skySelected: null,
+  selectSky: (skySelected) => set({ skySelected }),
+  showDeepSky: true,
+  toggleDeepSky: () => set((s) => ({ showDeepSky: !s.showDeepSky })),
   observer: savedObserver(),
   setObserver: (observer) => {
     localStorage.setItem('observer', JSON.stringify(observer))
