@@ -13,7 +13,7 @@ export function TopBar() {
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
     mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets, showSpacecraft, toggleSpacecraft,
-    showSmallBodies, toggleSmallBodies, showSatellites, toggleSatellites, showDeepSky, toggleDeepSky,
+    showSmallBodies, toggleSmallBodies, showSatellites, toggleSatellites, showDeepSky, toggleDeepSky, toggleCompare,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -54,6 +54,7 @@ export function TopBar() {
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
         <TourMenu />
+        <button onClick={toggleCompare} title={t('compareHint')}>{t('compare')}</button>
         <div className="lang">
           <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>

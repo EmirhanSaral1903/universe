@@ -103,6 +103,8 @@ const dict = {
   unknown: { tr: 'bilinmiyor', en: 'unknown' },
   starCredits: { tr: 'Yıldız verisi', en: 'Star data' },
   tours: { tr: 'Turlar', en: 'Tours' },
+  compare: { tr: 'Boyutlar', en: 'Sizes' },
+  compareHint: { tr: 'Gezegenleri ve yıldızları boyutça karşılaştır', en: 'Compare planets and stars by size' },
   tourSteps: { tr: 'adım', en: 'steps' },
   tourPrev: { tr: 'Önceki', en: 'Previous' },
   tourNext: { tr: 'Sonraki', en: 'Next' },

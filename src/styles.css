@@ -407,3 +407,44 @@ div.credits a:hover { text-decoration: underline; }
 .sky-planet-label.moon { --c: #e8e8e8; transform: translate(18px, -18px); }
 .sky-dso-label { font-size: 11px; color: var(--c); transform: translate(10px, -50%); white-space: nowrap; text-shadow: 0 0 4px #000; cursor: pointer; opacity: 0; transition: opacity 0.3s; }
 .sky-dso-label.active { font-weight: 600; font-size: 12px; }
+
+/* ---- Boyut karşılaştırma ---- */
+.sc-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(2, 4, 10, 0.55); }
+.sc { position: relative; width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 18px 20px; display: grid; gap: 14px; }
+.sc-head { display: flex; align-items: center; }
+.sc-head h2 { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0; }
+.sc-head .close { margin-left: auto; font-size: 20px; line-height: 1; padding: 2px 9px; color: var(--muted); }
+.sc-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sc-pick select { flex: 1 1 160px; min-width: 0; padding: 7px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); color: #fff; border: 1px solid var(--border); font: inherit; font-size: 13px; }
+.sc-pick select option { background: #10141f; }
+.sc-steps { display: flex; gap: 6px; }
+.sc-stage { position: relative; height: clamp(200px, 42vh, 380px); border-radius: 12px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 100%, rgba(80, 100, 160, 0.18), transparent 70%), #03050b; }
+.sc-row { position: absolute; inset: 0 0 12px; display: flex; align-items: flex-end; justify-content: center; gap: 28px; }
+.sc-col { position: relative; display: flex; flex-direction: column; align-items: center; }
+.sc-body { position: relative; display: grid; place-items: center; transition: width 0.6s ease; }
+.sc-disc { position: relative; border-radius: 50%; transition: width 0.6s ease, height 0.6s ease, box-shadow 0.6s ease; }
+.sc-disc.tex { background-size: auto 100%; background-repeat: repeat-x; animation: sc-spin 60s linear infinite; }
+.sc-disc.tex::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, transparent 35%, rgba(0, 0, 0, 0.55) 85%, rgba(0, 0, 0, 0.8) 100%); }
+.sc-disc.star.tex::after { background: radial-gradient(circle, transparent 55%, rgba(120, 40, 0, 0.45) 100%); }
+.sc-disc:not(.tex):not(.star)::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, rgba(255, 255, 255, 0.12), transparent 40%, rgba(0, 0, 0, 0.6) 100%); }
+@keyframes sc-spin { to { background-position-x: calc(var(--d) * -2); } }
+.sc-ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%) rotate(-14deg);
+  background: radial-gradient(closest-side, transparent 52%, rgba(210, 190, 150, 0.55) 58%, rgba(230, 210, 170, 0.8) 70%, rgba(120, 105, 85, 0.3) 76%, rgba(220, 200, 160, 0.6) 82%, transparent 100%);
+  transition: width 0.6s ease, height 0.6s ease; pointer-events: none; }
+.sc-ring.back { clip-path: inset(0 0 50% 0); z-index: 0; }
+.sc-ring.front { clip-path: inset(50% 0 0 0); z-index: 2; }
+.sc-body .sc-disc { z-index: 1; }
+.sc-pin { position: absolute; bottom: calc(100% + 4px); color: var(--accent); font-size: 12px; animation: sc-bob 1.4s ease-in-out infinite; }
+@keyframes sc-bob { 50% { transform: translateY(-4px); } }
+.sc-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sc-card { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); display: grid; gap: 3px; }
+.sc-card strong { color: #fff; font-weight: 500; }
+.sc-size { font-size: 12px; color: var(--accent); }
+.sc-card p { margin: 2px 0 0; font-size: 13px; color: #c9d1e2; line-height: 1.45; }
+.sc-verdict { margin: 0; font-size: 14px; line-height: 1.55; color: #dfe5f1; }
+.sc-verdict b { color: #fff; font-weight: 600; }
+.sc-foot { margin: 0; font-size: 11px; color: var(--muted); }
+@media (max-width: 600px) { .sc-cards { grid-template-columns: 1fr; } }

@@ -52,6 +52,8 @@ interface State {
   selectSky: (id: string | null) => void
   showDeepSky: boolean
   toggleDeepSky: () => void
+  compareOpen: boolean
+  toggleCompare: () => void
   setMode: (m: Mode) => void
   /** Yıldız haritasında seçili yıldızın katalog indeksi */
   selectedStar: number | null
@@ -127,6 +129,8 @@ export const useStore = create<State>((set) => ({
   selectSky: (skySelected) => set({ skySelected }),
   showDeepSky: true,
   toggleDeepSky: () => set((s) => ({ showDeepSky: !s.showDeepSky })),
+  compareOpen: false,
+  toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
   observer: savedObserver(),
   setObserver: (observer) => {
     localStorage.setItem('observer', JSON.stringify(observer))

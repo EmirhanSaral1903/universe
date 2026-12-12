@@ -8,6 +8,7 @@ import { GalaxyList, GalaxyPanel } from './ui/Galaxy'
 import { Search } from './ui/Search'
 import { SkyInfo, SkyPanel } from './ui/Sky'
 import { TourPlayer } from './ui/Tour'
+import { ScaleCompare } from './ui/ScaleCompare'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
 import { useT } from './i18n'
@@ -63,6 +64,7 @@ export default function App() {
       {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
       {(solar || mode === 'sky') && !touring && <TimeBar />}
       <TourPlayer />
+      <ScaleCompare />
       <Hint />
       {webgl && <Loader />}
     </div>
