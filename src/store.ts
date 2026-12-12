@@ -47,6 +47,9 @@ interface State {
   reverse: boolean
   speedIndex: number
   showOrbits: boolean
+  /** Güneş Sistemi görünümünde uzay araçları */
+  showSpacecraft: boolean
+  toggleSpacecraft: () => void
   showLabels: boolean
   homeTick: number
   realScale: boolean
@@ -86,6 +89,8 @@ export const useStore = create<State>((set) => ({
   reverse: false,
   speedIndex: 2,
   showOrbits: true,
+  showSpacecraft: true,
+  toggleSpacecraft: () => set((s) => ({ showSpacecraft: !s.showSpacecraft })),
   showLabels: true,
   homeTick: 0,
   realScale: false,

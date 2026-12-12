@@ -3,8 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { BODY_MAP } from '../data/bodies'
+import { isSpacecraft } from '../data/spacecraft'
 import { effectiveRadius, view } from '../lib/scale'
 import { registry, useStore } from '../store'
+import { craftRadius } from './Spacecraft'
 
 export const HOME_POSITION = new THREE.Vector3(0, 170, 360)
 /** Gerçek ölçekte genel bakış: tüm gezegen yörüngeleri (Neptün ≈ 3000 birim) görünür */
@@ -13,7 +15,11 @@ const ORIGIN = new THREE.Vector3()
 const home = new THREE.Vector3()
 
 /** Seçilen cisme uçuş uzaklığı; o anki ölçekteki yarıçapa göre */
+/** Seçili cismin o anki ölçekteki yarıçapı; uzay araçları noktasal */
+const selectionRadius = (id: string) => (isSpacecraft(id) ? craftRadius() : effectiveRadius(BODY_MAP[id]))
+
 function focusDistance(id: string) {
+  if (isSpacecraft(id)) return craftRadius() * 30
   const body = BODY_MAP[id]
   const r = effectiveRadius(body)
   const minVisual = body.kind === 'moon' ? 0.7 : body.kind === 'planet' ? 3 : 0
@@ -47,7 +53,7 @@ export function CameraRig() {
     }
     needInit.current = true
     flyDist.current = focusDistance(selected)
-    lastRadius.current = effectiveRadius(BODY_MAP[selected])
+    lastRadius.current = selectionRadius(selected)
     mode.current = 'fly'
   }, [selected])
 
@@ -84,7 +90,7 @@ export function CameraRig() {
     const k = 1 - Math.pow(0.025, Math.min(dt, 0.1))
 
     // Yakınlaşma sınırı: cismin yüzeyine girilmesin
-    controls.minDistance = selected ? effectiveRadius(BODY_MAP[selected]) * 1.25 : 0.001
+    controls.minDistance = selected ? selectionRadius(selected) * 1.25 : 0.001
 
     if (mode.current === 'home') {
       home.lerpVectors(HOME_POSITION, HOME_REAL, view.s)
@@ -102,7 +108,7 @@ export function CameraRig() {
     obj.getWorldPosition(target)
 
     // Ölçek değişirken cisim ekranda aynı büyüklükte kalsın: kamera uzaklığı yarıçapla orantılı
-    const rNow = effectiveRadius(BODY_MAP[selected!])
+    const rNow = selectionRadius(selected!)
     if (rNow !== lastRadius.current) {
       const ratio = rNow / lastRadius.current
       lastRadius.current = rNow

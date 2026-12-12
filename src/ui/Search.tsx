@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BODIES } from '../data/bodies'
 import { COSMOS_OBJECTS } from '../data/cosmos'
+import { SPACECRAFT } from '../data/spacecraft'
 import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
 import { LY_PER_PC, designations, shortDesignation, starName, useCatalog, type Catalog } from '../data/stars'
@@ -112,6 +113,19 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
     hits.push({
       key: 'g:' + o.id, label: o.name[lang], sub: o.type[lang], mode: 'galaxy', score: m + 0.1,
       go: () => { st.setMode('galaxy'); useStore.getState().selectGalaxy(o.id) },
+    })
+  }
+  for (const c of SPACECRAFT) {
+    const m = bestMatch(q, [c.name.tr, c.name.en, c.id])
+    if (m < 0) continue
+    hits.push({
+      key: 'sc:' + c.id, label: c.name[lang], sub: c.type[lang], mode: 'solar', score: m + 0.05,
+      go: () => {
+        st.setMode('solar')
+        const s = useStore.getState()
+        if (!s.showSpacecraft) s.toggleSpacecraft()
+        s.select(c.id)
+      },
     })
   }
   for (const o of COSMOS_OBJECTS) {

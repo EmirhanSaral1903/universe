@@ -15,6 +15,7 @@ import { GalaxyMap } from './GalaxyMap'
 import { DETAIL } from './galaxyModels'
 import { StarMap } from './StarMap'
 import { Starfield } from './Starfield'
+import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
 
 function ScaleDriver() {
@@ -67,6 +68,7 @@ export function Scene() {
           </Suspense>
           <Orbits />
           <AsteroidBelt />
+          <Spacecraft />
         </>
       ) : mode === 'stars' ? (
         <StarMap />

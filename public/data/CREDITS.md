@@ -16,3 +16,6 @@ Her ikisi de `scripts/build-stars.mjs` ile üretilir.
 - `galaxies.bin` — [2MASS Redshift Survey](https://doi.org/10.1088/0067-0049/199/2/26) (Huchra ve ark. 2012, ApJS 199, 26),
   VizieR J/ApJS/199/26. `scripts/build-galaxies.mjs` ile üretilir: konumlar Hubble yasasıyla (H0 = 70 km/s/Mpc),
   yakın galaksilerde ölçülmüş uzaklıklarla.
+
+- `spacecraft.json` — [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA/JPL) uzay aracı efemerisleri.
+  `scripts/fetch-spacecraft.mjs` ile üretilir.

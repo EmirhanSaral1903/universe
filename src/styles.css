@@ -339,3 +339,6 @@ div.credits a:hover { text-decoration: underline; }
 .planet-detail .type { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #c9d1e2; font-size: 13px; }
 .planet-detail .facility { margin: 6px 2px 0; font-size: 11px; color: var(--muted); }
 .info h3.planet-name { text-transform: none; letter-spacing: 0.02em; font-size: 15px; color: #fff; font-weight: 500; }
+.label.craft { transform: translateY(-16px); font-size: 11px; }
+.bodies .craft-dot { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.desc.muted { color: var(--muted); font-style: italic; }

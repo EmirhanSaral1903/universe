@@ -1,5 +1,6 @@
 import { BODY_MAP } from '../data/bodies'
 import { COSMOS_MAP } from '../data/cosmos'
+import { SPACECRAFT_MAP } from '../data/spacecraft'
 import { GALAXY_MAP } from '../data/galaxy'
 import { loadCatalog, starName } from '../data/stars'
 import { useStore, type Mode } from '../store'
@@ -24,7 +25,7 @@ export function applyUrlState() {
   if (mode !== 'solar') st.setMode(mode)
   if (p.get('r') === '1' && mode === 'solar') st.toggleScale()
   const o = p.get('o')
-  if (o && mode === 'solar' && BODY_MAP[o]) st.select(o)
+  if (o && mode === 'solar' && (BODY_MAP[o] || SPACECRAFT_MAP[o])) st.select(o)
   if (o && mode === 'galaxy' && GALAXY_MAP[o]) st.selectGalaxy(o)
   if (o && mode === 'cosmos' && COSMOS_MAP[o]) st.selectCosmos(o)
   if (mode === 'stars' && p.get('x') === '1') st.toggleExoplanets()
@@ -57,7 +58,7 @@ export function syncUrlState() {
     if (st.mode === 'solar') {
       if (st.selected) {
         p.set('o', st.selected)
-        name = BODY_MAP[st.selected].name[st.lang]
+        name = (BODY_MAP[st.selected] ?? SPACECRAFT_MAP[st.selected]).name[st.lang]
       }
       if (st.realScale) p.set('r', '1')
     } else if (st.mode === 'cosmos' && st.selectedCosmos) {

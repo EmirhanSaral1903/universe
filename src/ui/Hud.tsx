@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
+import { SPACECRAFT } from '../data/spacecraft'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
 import { SPEEDS, clock, useStore } from '../store'
@@ -8,7 +9,7 @@ export function TopBar() {
   const t = useT()
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
-    mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets,
+    mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets, showSpacecraft, toggleSpacecraft,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -26,6 +27,7 @@ export function TopBar() {
         </div>
         {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
         {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
+        {solar && <button className={showSpacecraft ? 'on' : ''} onClick={toggleSpacecraft}>{t('spacecraft')}</button>}
         {solar && (
           <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
         )}
@@ -53,7 +55,8 @@ export function BodyList() {
   const selected = useStore((s) => s.selected)
   const select = useStore((s) => s.select)
   // Uydular yalnızca ait oldukları gezegen (ya da kendileri) seçiliyken listelenir
-  const expanded = selected ? (BODY_MAP[selected].parent ?? selected) : null
+  const expanded = selected && BODY_MAP[selected] ? (BODY_MAP[selected].parent ?? selected) : null
+  const showCraft = useStore((s) => s.showSpacecraft)
   const moonCount = (id: string) => BODIES.filter((b) => b.parent === id).length
   return (
     <nav className="panel bodies" aria-label={t('bodies')}>
@@ -71,6 +74,17 @@ export function BodyList() {
           </button>
         )
       })}
+      {showCraft && (
+        <>
+          <h4>{t('spacecraft')}</h4>
+          {SPACECRAFT.map((c) => (
+            <button key={c.id} className={selected === c.id ? 'on' : ''} onClick={() => select(c.id)}>
+              <i className="craft-dot" style={{ background: c.color }} />
+              {c.name[lang]}
+            </button>
+          ))}
+        </>
+      )}
     </nav>
   )
 }
@@ -131,9 +145,15 @@ export function Hint() {
           {t('galaxyCredits')}: Reid et al. 2019 (ApJ 885, 131)
         </a>
       ) : solar ? (
-        <a className="credits" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
-          {t('credits')}: Solar System Scope · CC BY 4.0
-        </a>
+        <div className="credits">
+          <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
+            {t('credits')}: Solar System Scope · CC BY 4.0
+          </a>
+          {' · '}
+          <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noreferrer">
+            {t('craftCredits')}: JPL Horizons
+          </a>
+        </div>
       ) : (
         <div className="credits">
           <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noreferrer">

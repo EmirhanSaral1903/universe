@@ -5,6 +5,8 @@ import { useT } from '../i18n'
 import { AU_KM, heliocentric } from '../lib/orbit'
 import { moonPositionKm } from '../lib/moonPosition'
 import { clock, useStore } from '../store'
+import { isSpacecraft } from '../data/spacecraft'
+import { SpacecraftPanel } from './SpacecraftPanel'
 
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }
 
@@ -41,13 +43,18 @@ function liveDistances(body: Body) {
 
 export function InfoPanel() {
   const selected = useStore((s) => s.selected)
+  return isSpacecraft(selected) ? <SpacecraftPanel id={selected} /> : <BodyPanel />
+}
+
+function BodyPanel() {
+  const selected = useStore((s) => s.selected)
   const lang = useStore((s) => s.lang)
   const select = useStore((s) => s.select)
   const t = useT()
   const fmt = useFmt(lang)
   const [live, setLive] = useState<ReturnType<typeof liveDistances>>(null)
 
-  const body = selected ? BODY_MAP[selected] : null
+  const body = selected ? (BODY_MAP[selected] ?? null) : null
 
   useEffect(() => {
     if (!body) return
