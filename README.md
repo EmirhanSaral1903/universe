@@ -2,7 +2,8 @@
 
 **Canlı:** https://universe-blush-phi.vercel.app/
 
-Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu** ve **Samanyolu Galaksisi**.
+Tarayıcıda çalışan interaktif 3B evren haritası. Dört görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu**, **Samanyolu Galaksisi** ve **Kozmos**.
+Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli turlar** birbirine bağlar.
 
 ### Güneş Sistemi
 
@@ -14,12 +15,19 @@ Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm va
 - **Gerçek ölçek modu**: görsel olarak sıkıştırılmış ölçekten gerçek uzaklık/boyut oranlarına yumuşak geçiş
 - Arka planda **gerçek gökyüzü**: çıplak gözle görülen ~8.900 yıldız gerçek konumlarında, galaktik düzleme
   hizalı Samanyolu, isteğe bağlı takımyıldız çizgileri
+- **Uzay araçları**: Voyager 1–2, Pioneer 10–11, New Horizons, Parker Solar Probe, Europa Clipper ve JWST
+  JPL Horizons verisiyle gerçek konumlarında; kat edilen ve kalan yörünge, Güneş'e/Dünya'ya uzaklık,
+  sinyal gecikmesi, hız ve görev süresi canlı olarak
 
 ### Yıldız Komşuluğu
 - ~11.600 yıldız (V ≤ 6,5 + 25 parsek içindeki tüm yıldızlar) Güneş'ten gerçek 3B uzaklıklarında (1 birim = 1 ışık yılı)
 - Parlaklıklar kameranın bulunduğu yerden hesaplanır: yıldızlar arasında uçtukça değişir
 - Tıklayınca bilgi paneli: uzaklık, tayf türü, sıcaklık, ışınım gücü, tahmini yarıçap, takımyıldız, katalog adları
 - En yakın ve en parlak yıldız listeleri
+- **Ötegezegenler**: NASA Exoplanet Archive'dan ~6.500 doğrulanmış gezegen ve ~4.900 konak yıldız;
+  gezegen araması, keşif yöntemi/yılı, yaşanabilir bölge ve yörünge şeması
+- Konak yıldıza yaklaşınca sistem **3B olarak** açılır: gerçek yarı büyük eksen, dışmerkezlik ve periyotlarla dönen
+  gezegenler, yaşanabilir bölge halkası; geçiş (transit) yöntemiyle bulunan sistemler Güneş'ten yandan görünecek şekilde yönlenir
 
 ### Samanyolu Galaksisi
 - yüz binlerce parçacıktan oluşan çubuklu sarmal galaksi modeli: şişkinlik, çubuk, dört ana kol, Orion Kolu,
@@ -28,6 +36,20 @@ Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm va
 - Güneş'in konumu, Sagittarius A*, bulutsular, kümeler ve uydu galaksiler tıklanabilir
 - **Yerel Grup**: Andromeda (M31), Üçgen (M33), M32, M110 ve cüce galaksiler gerçek yön ve uzaklıklarında;
   sarmalların diskleri gökyüzündeki gerçek eğiklik ve konum açılarına göre yönlendirilmiştir
+
+### Kozmos
+- 2MASS Redshift Survey'den ~43.500 gerçek galaksi 3B konumlarında (1 birim = 1 milyon ışık yılı);
+  kozmik ağ, duvarlar ve boşluklar doğrudan veriden görünür
+- Uzaklıklar Hubble yasasıyla (H₀ = 70); yakın galaksilerde ölçülmüş uzaklıklar kullanılır
+- Yerel Grup, M81, Erboğa A, Başak, Fornaks, Hydra–Erboğa kümeleri, Büyük Çekici, Laniakea Üstkümesi,
+  Perseus–Balık, Saç, Shapley, Çoban Boşluğu, Sloan Büyük Duvarı tıklanabilir
+- Gözlemlenebilir evrenin sınırı (46,5 milyar ışık yılı) ve kozmik mikrodalga arka plan küresi;
+  2MRS'in ötesindeki büyük ölçekli yapı görsel temsildir
+
+### Rehberli turlar
+- **Dünya'dan evrenin sınırına** (12 adım), **Gezegenler turu** ve **Başka dünyalar** (ötegezegenler)
+- Adımlar kendiliğinden ilerler; duraklatma, ← / → ve Esc ile kontrol
+- Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`
 
 Türkçe / İngilizce arayüz.
 
@@ -57,6 +79,14 @@ Yıldız verisi `node scripts/build-stars.mjs <hygdata_v41.csv> <constellations.
 Yıldız sıcaklıkları tayf türünden (Pecaut & Mamajek 2013), toplam ışınım gücü bolometrik düzeltmeyle
 (Torres 2010), yarıçap Stefan–Boltzmann bağıntısıyla tahmin edilir.
 
+Diğer veri dosyaları:
+
+- Ötegezegenler: `node scripts/build-exoplanets.mjs <pscomppars.csv>` (önce `build-stars.mjs`)
+- Galaksiler: `node scripts/build-galaxies.mjs <2mrs.tsv>`
+- Uzay araçları: `node scripts/fetch-spacecraft.mjs` (JPL Horizons API)
+
+İndirme sorguları her betiğin başındaki açıklamadadır.
+
 ## Teknoloji
 
 Vite · React · TypeScript · Three.js · React Three Fiber · drei · postprocessing · Zustand
@@ -72,3 +102,7 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
   (`public/data/stars.json` bu verinin türevidir ve aynı lisansla paylaşılır)
 - Sarmal kol modeli: Reid ve ark. 2019, ApJ 885, 131; Güneş–merkez uzaklığı: GRAVITY 2019
 - Takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial) — BSD-3-Clause
+- Ötegezegenler: [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) (NASA/Caltech-IPAC)
+- Uzay aracı konumları: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
+- Galaksiler: 2MASS Redshift Survey, Huchra ve ark. 2012, ApJS 199, 26 ([VizieR](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJS/199/26))
+- Laniakea: Tully ve ark. 2014, Nature 513, 71
