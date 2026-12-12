@@ -1,0 +1,485 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Html, useTexture } from '@react-three/drei'
+import * as THREE from 'three'
+import { BODIES, BODY_MAP } from '../data/bodies'
+import { starName, useCatalog, type Catalog } from '../data/stars'
+import { dirFromAltAz, horizonFrame, moonDirection, planetDirection } from '../lib/sky'
+import { dotTexture, TEXTURES } from '../lib/textures'
+import { clock, skyLook, useStore } from '../store'
+import { ConstellationLines, MilkyWay } from './Starfield'
+import { skyVertex } from './starShader'
+
+const tmp = new THREE.Vector3()
+
+// Gökyüzü görünümü: gözlemci sahnenin merkezinde, gök cisimleri gerçek yönlerinde.
+// Uzaklıklar yalnızca çizim sırası içindir: yer (3000) < Güneş/Ay/gezegenler (~4000) < yıldızlar (5000) < gök kubbe (8000).
+
+const GROUND_R = 3000
+const BODY_R = 4200
+const STAR_R = 5000
+const DOME_R = 8000
+
+/** Sahnedeki tüm bileşenlerin her karede paylaştığı gözlemci durumu */
+export const skyNow = {
+  frame: horizonFrame(41, 29, clock.jd),
+  sun: new THREE.Vector3(1, 0, 0),
+  /** Güneş yüksekliğinin sinüsü */
+  sunSin: 0,
+}
+
+/** Gözlemci ve Güneş durumunu güncelle; diğer bileşenlerden önce çalışır */
+function SkyClock() {
+  const lat = useStore((s) => s.observer.lat)
+  const lon = useStore((s) => s.observer.lon)
+  useFrame(() => {
+    horizonFrame(lat, lon, clock.jd, skyNow.frame)
+    planetDirection('sun', clock.jd, skyNow.sun)
+    skyNow.sunSin = skyNow.sun.dot(skyNow.frame.up)
+  }, -1)
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// Kamera: sürükleyerek bakış, tekerlekle yakınlaştırma
+// ---------------------------------------------------------------------------
+
+function SkyCamera() {
+  const { camera, gl } = useThree()
+  const cam = camera as THREE.PerspectiveCamera
+
+  useEffect(() => {
+    // Güney yarımkürede varsayılan bakış kuzeye (gök kutbunun çevresi orada)
+    skyLook.az = useStore.getState().observer.lat < 0 ? 0 : 180
+    const el = gl.domElement
+    let drag: { x: number; y: number } | null = null
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return
+      drag = { x: e.clientX, y: e.clientY }
+      skyLook.target = null
+      el.setPointerCapture(e.pointerId)
+    }
+    const move = (e: PointerEvent) => {
+      if (!drag) return
+      const degPerPx = skyLook.fov / el.clientHeight
+      skyLook.az = (skyLook.az - (e.clientX - drag.x) * degPerPx + 360) % 360
+      skyLook.alt = Math.max(-15, Math.min(89.5, skyLook.alt + (e.clientY - drag.y) * degPerPx))
+      drag = { x: e.clientX, y: e.clientY }
+    }
+    const up = () => (drag = null)
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      skyLook.fov = Math.max(12, Math.min(110, skyLook.fov * Math.exp(e.deltaY * 0.001)))
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('wheel', wheel)
+      // Diğer görünümlere dönerken kamera eski hâline gelsin
+      cam.up.set(0, 1, 0)
+      cam.fov = 45
+      cam.position.set(0, 3000, 6000)
+      cam.updateProjectionMatrix()
+    }
+  }, [gl, cam])
+
+  // "Genel bakış": varsayılan yöne ve görüş açısına dön
+  const homeTick = useStore((s) => s.homeTick)
+  const firstHome = useRef(homeTick)
+  useEffect(() => {
+    if (homeTick === firstHome.current) return
+    skyLook.target = { az: useStore.getState().observer.lat < 0 ? 0 : 180, alt: 25 }
+    skyLook.fov = 70
+  }, [homeTick])
+
+  useFrame((_, dt) => {
+    // Listeden seçilen cisme yumuşak dönüş
+    const t = skyLook.target
+    if (t) {
+      const k = 1 - Math.pow(0.02, Math.min(dt, 0.1))
+      const dAz = ((t.az - skyLook.az + 540) % 360) - 180
+      skyLook.az = (skyLook.az + dAz * k + 360) % 360
+      skyLook.alt += (t.alt - skyLook.alt) * k
+      if (Math.abs(dAz) < 0.05 && Math.abs(t.alt - skyLook.alt) < 0.05) skyLook.target = null
+    }
+    const f = skyNow.frame
+    cam.position.set(0, 0, 0)
+    cam.up.copy(f.up)
+    cam.lookAt(dirFromAltAz(skyLook.alt, skyLook.az, f, tmp))
+    if (cam.fov !== skyLook.fov) {
+      cam.fov = skyLook.fov
+      cam.updateProjectionMatrix()
+    }
+  }, 0.5)
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// Gök kubbesi: gündüz mavisi, alacakaranlık, gece
+// ---------------------------------------------------------------------------
+
+const domeVertex = /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  varying vec3 vDir;
+  void main() {
+    vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+  }
+`
+
+const domeFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  uniform vec3 uSun, uUp;
+  varying vec3 vDir;
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec3 d = normalize(vDir);
+    float h = dot(d, uUp);
+    float s = dot(uSun, uUp);
+    float day = smoothstep(-0.1, 0.2, s);
+    float tw = smoothstep(-0.32, -0.04, s) * (1.0 - smoothstep(0.02, 0.3, s));
+    vec3 zenith = vec3(0.08, 0.24, 0.62);
+    vec3 horizon = vec3(0.52, 0.68, 0.9);
+    vec3 col = mix(zenith, horizon, pow(1.0 - max(h, 0.0), 3.0)) * day;
+    // Güneş çevresindeki parlaklık
+    float c = max(dot(d, uSun), 0.0);
+    col += vec3(1.0, 0.9, 0.75) * (pow(c, 12.0) * 0.45 + pow(c, 200.0) * 0.6) * smoothstep(-0.05, 0.05, s);
+    // Alacakaranlık: ufukta, Güneş'in olduğu yönde turuncu, karşısında mor bir kuşak
+    vec3 dh = normalize(d - uUp * h + 1e-5);
+    vec3 sh = normalize(uSun - uUp * s + 1e-5);
+    float toward = max(dot(dh, sh), 0.0);
+    float band = pow(1.0 - abs(h), 7.0);
+    col += tw * band * (vec3(1.0, 0.42, 0.12) * (0.25 + 0.75 * toward * toward) + vec3(0.25, 0.15, 0.35) * (1.0 - toward) * 0.4);
+    // Gece: çok koyu lacivert, ufukta hafif hava ışıması
+    col += vec3(0.004, 0.006, 0.016) + vec3(0.01, 0.012, 0.02) * band;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`
+
+function SkyDome() {
+  const uniforms = useMemo(() => ({ uSun: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() } }), [])
+  const mat = useRef<THREE.ShaderMaterial>(null!)
+  useFrame(() => {
+    mat.current.uniforms.uSun.value.copy(skyNow.sun)
+    mat.current.uniforms.uUp.value.copy(skyNow.frame.up)
+  })
+  return (
+    <mesh renderOrder={-10} frustumCulled={false}>
+      <sphereGeometry args={[DOME_R, 48, 32]} />
+      <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={domeVertex} fragmentShader={domeFragment} side={THREE.BackSide} depthWrite={false} />
+    </mesh>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Yer: ufkun altını kapatan yarım küre
+// ---------------------------------------------------------------------------
+
+const Y = new THREE.Vector3(0, 1, 0)
+
+function Ground() {
+  const mesh = useRef<THREE.Mesh>(null!)
+  const mat = useRef<THREE.MeshBasicMaterial>(null!)
+  const night = useMemo(() => new THREE.Color('#06080b'), [])
+  const day = useMemo(() => new THREE.Color('#25301f'), [])
+  useFrame(() => {
+    mesh.current.quaternion.setFromUnitVectors(Y, skyNow.frame.up)
+    mat.current.color.copy(night).lerp(day, THREE.MathUtils.smoothstep(skyNow.sunSin, -0.1, 0.3))
+  })
+  return (
+    <mesh ref={mesh} renderOrder={5} frustumCulled={false}>
+      {/* Alt yarım küre; ufuk çizgisinin hemen altından başlar */}
+      <sphereGeometry args={[GROUND_R, 64, 16, 0, Math.PI * 2, Math.PI / 2 + 0.002, Math.PI / 2]} />
+      <meshBasicMaterial ref={mat} side={THREE.BackSide} />
+    </mesh>
+  )
+}
+
+function Cardinals() {
+  const lang = useStore((s) => s.lang)
+  const refs = useRef<(THREE.Group | null)[]>([])
+  const names = lang === 'tr' ? ['K', 'D', 'G', 'B'] : ['N', 'E', 'S', 'W']
+  useFrame(() => {
+    refs.current.forEach((g, k) => g && dirFromAltAz(1.2, k * 90, skyNow.frame, g.position).multiplyScalar(GROUND_R * 0.95))
+  })
+  return (
+    <>
+      {names.map((n, k) => (
+        <group key={n} ref={(g) => void (refs.current[k] = g)}>
+          <Html center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+            <div className="sky-cardinal">{n}</div>
+          </Html>
+        </group>
+      ))}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Yıldızlar (gündüz soluklaşır)
+// ---------------------------------------------------------------------------
+
+const starFragmentDim = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  uniform float uDim;
+  varying vec3 vColor;
+  void main() {
+    #include <logdepthbuf_fragment>
+    float d = length(gl_PointCoord - 0.5);
+    float a = smoothstep(0.5, 0.0, d);
+    a = a * a;
+    // Parlak yıldızlar alacakaranlıkta daha uzun süre görünür
+    float b = max(max(vColor.r, vColor.g), vColor.b);
+    float k = clamp(uDim * 1.4 - (1.0 - min(b, 1.0)) * 0.4, 0.0, 1.0);
+    gl_FragColor = vec4(vColor * a * k, a * k);
+  }
+`
+
+/** Güneş yüksekliğinden yıldızların görünürlüğü (0 gündüz, 1 karanlık gece) */
+const starVisibility = () => 1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.25, -0.03)
+
+function Stars({ cat }: { cat: Catalog }) {
+  const { geometry, uniforms } = useMemo(() => {
+    const n = cat.stars.length - 1
+    const pos = new Float32Array(n * 3)
+    const col = new Float32Array(n * 3)
+    const mag = new Float32Array(n)
+    for (let i = 1; i <= n; i++) {
+      const j = i - 1
+      pos.set([cat.dir[i * 3] * STAR_R, cat.dir[i * 3 + 1] * STAR_R, cat.dir[i * 3 + 2] * STAR_R], j * 3)
+      col.set([cat.color[i * 3], cat.color[i * 3 + 1], cat.color[i * 3 + 2]], j * 3)
+      mag[j] = cat.stars[i].mag
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
+    const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 } }
+    return { geometry: g, uniforms: u }
+  }, [cat])
+  const mat = useRef<THREE.ShaderMaterial>(null!)
+  useFrame(() => {
+    mat.current.uniforms.uDim.value = starVisibility()
+    // Dar görüş açısında (dürbün etkisi) yıldızlar biraz büyür
+    mat.current.uniforms.uScale.value = THREE.MathUtils.clamp(Math.sqrt(60 / skyLook.fov), 0.85, 1.6)
+  })
+  return (
+    <points geometry={geometry} frustumCulled={false} renderOrder={-1}>
+      <shaderMaterial
+        ref={mat}
+        vertexShader={skyVertex}
+        fragmentShader={starFragmentDim}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
+  )
+}
+
+/** Parlak yıldızların adları */
+function StarLabels({ cat }: { cat: Catalog }) {
+  const lang = useStore((s) => s.lang)
+  const show = useStore((s) => s.showLabels)
+  const list = useMemo(
+    () => cat.stars.map((st, i) => ({ st, i })).filter(({ st, i }) => i > 0 && st.proper && st.mag < 1.6),
+    [cat],
+  )
+  const refs = useRef<(HTMLDivElement | null)[]>([])
+  useFrame(() => {
+    const vis = starVisibility()
+    list.forEach(({ i }, k) => {
+      const el = refs.current[k]
+      if (!el) return
+      tmp.set(cat.dir[i * 3], cat.dir[i * 3 + 1], cat.dir[i * 3 + 2])
+      el.style.opacity = tmp.dot(skyNow.frame.up) > 0.02 && vis > 0.3 ? '0.75' : '0'
+    })
+  })
+  if (!show) return null
+  return (
+    <>
+      {list.map(({ st, i }, k) => (
+        <group key={i} position={[cat.dir[i * 3] * STAR_R * 0.97, cat.dir[i * 3 + 1] * STAR_R * 0.97, cat.dir[i * 3 + 2] * STAR_R * 0.97]}>
+          <Html zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+            <div ref={(el) => void (refs.current[k] = el)} className="sky-star-label">{starName(st, lang)}</div>
+          </Html>
+        </group>
+      ))}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Güneş, Ay ve gezegenler
+// ---------------------------------------------------------------------------
+
+function glowTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  r.addColorStop(0, 'rgba(255,255,255,1)')
+  r.addColorStop(0.08, 'rgba(255,250,235,1)')
+  r.addColorStop(0.12, 'rgba(255,230,180,0.35)')
+  r.addColorStop(0.4, 'rgba(255,200,140,0.08)')
+  r.addColorStop(1, 'rgba(255,200,140,0)')
+  g.fillStyle = r
+  g.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(c)
+}
+
+function Sun() {
+  const sprite = useRef<THREE.Sprite>(null!)
+  const light = useRef<THREE.DirectionalLight>(null!)
+  const texture = useMemo(glowTexture, [])
+  useFrame(() => {
+    sprite.current.position.copy(skyNow.sun).multiplyScalar(BODY_R)
+    light.current.position.copy(skyNow.sun).multiplyScalar(100)
+  })
+  // Görünen çap ~0,53°; parıltıyla birlikte daha büyük çizilir
+  return (
+    <>
+      <sprite ref={sprite} scale={[520, 520, 1]} renderOrder={2}>
+        <spriteMaterial map={texture} color={new THREE.Color(3, 2.8, 2.5)} toneMapped={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      <directionalLight ref={light} intensity={4} />
+    </>
+  )
+}
+
+function Moon() {
+  const map = useTexture(TEXTURES.moon)
+  map.colorSpace = THREE.SRGBColorSpace
+  const mesh = useRef<THREE.Mesh>(null!)
+  useFrame(() => {
+    moonDirection(clock.jd, skyNow.frame, tmp)
+    mesh.current.position.copy(tmp).multiplyScalar(BODY_R * 0.95)
+    // Dokunun 0° boylamı (yerel +X) Dünya'ya baksın
+    mesh.current.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), tmp.clone().negate())
+  })
+  // Gerçek görünen çap ~0,52°; okunabilirlik için 3 kat büyük
+  const r = BODY_R * 0.95 * Math.tan((0.52 * Math.PI) / 360) * 3
+  return (
+    <mesh ref={mesh} renderOrder={3}>
+      <sphereGeometry args={[r, 48, 32]} />
+      <meshStandardMaterial map={map} roughness={1} metalness={0} />
+    </mesh>
+  )
+}
+
+/** Gezegenlerin yaklaşık görünür parlaklıkları (kadir) */
+const PLANET_MAG: Record<string, number> = {
+  mercury: -0.2, venus: -4.2, mars: 0.6, jupiter: -2.4, saturn: 0.7, uranus: 5.7, neptune: 7.8,
+}
+
+function Planets() {
+  const lang = useStore((s) => s.lang)
+  const show = useStore((s) => s.showLabels)
+  const planets = useMemo(() => BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth'), [])
+  const groups = useRef<(THREE.Group | null)[]>([])
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const texture = dotTexture()
+  useFrame(() => {
+    const vis = 1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.05, 0.15) * 0.9
+    planets.forEach((p, k) => {
+      const g = groups.current[k]
+      if (!g) return
+      planetDirection(p.id, clock.jd, tmp)
+      g.position.copy(tmp).multiplyScalar(BODY_R)
+      const up = tmp.dot(skyNow.frame.up) > 0
+      const bright = PLANET_MAG[p.id] < 1 ? 1 : vis
+      ;(g.children[0] as THREE.Sprite).material.opacity = bright
+      const el = labels.current[k]
+      if (el) el.style.opacity = up ? String(Math.max(bright, 0.35)) : '0'
+    })
+  })
+  return (
+    <>
+      {planets.map((p, k) => {
+        const m = PLANET_MAG[p.id]
+        const size = THREE.MathUtils.clamp(0.006 + (2 - m) * 0.0016, 0.0035, 0.014)
+        return (
+          <group key={p.id} ref={(g) => void (groups.current[k] = g)}>
+            <sprite scale={size} renderOrder={4}>
+              <spriteMaterial map={texture} color={p.color} sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+            </sprite>
+            {show && (
+              <Html zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+                <div ref={(el) => void (labels.current[k] = el)} className="sky-planet-label" style={{ ['--c' as string]: p.color }}>
+                  {p.name[lang]}
+                </div>
+              </Html>
+            )}
+          </group>
+        )
+      })}
+    </>
+  )
+}
+
+function MoonLabel() {
+  const lang = useStore((s) => s.lang)
+  const show = useStore((s) => s.showLabels)
+  const g = useRef<THREE.Group>(null!)
+  const el = useRef<HTMLDivElement>(null)
+  useFrame(() => {
+    moonDirection(clock.jd, skyNow.frame, tmp)
+    g.current.position.copy(tmp).multiplyScalar(BODY_R * 0.95)
+    if (el.current) el.current.style.opacity = tmp.dot(skyNow.frame.up) > 0 ? '1' : '0'
+  })
+  return (
+    <group ref={g}>
+      {show && (
+        <Html zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+          <div ref={el} className="sky-planet-label moon">{BODY_MAP.moon.name[lang]}</div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+/** Samanyolu yalnızca karanlıkta görünür */
+function NightOnly({ children }: { children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null!)
+  useFrame(() => void (g.current.visible = skyNow.sunSin < -0.15))
+  return <group ref={g}>{children}</group>
+}
+
+export function SkyView() {
+  const cat = useCatalog()
+  const showLines = useStore((s) => s.showConstellations)
+  return (
+    <>
+      <SkyClock />
+      <SkyCamera />
+      <SkyDome />
+      <NightOnly>
+        <MilkyWay outside={false} />
+      </NightOnly>
+      {cat && <Stars cat={cat} />}
+      {cat && showLines && (
+        <NightOnly>
+          <ConstellationLines cat={cat} />
+        </NightOnly>
+      )}
+      {cat && <StarLabels cat={cat} />}
+      <Sun />
+      <Moon />
+      <MoonLabel />
+      <Planets />
+      <Ground />
+      <Cardinals />
+    </>
+  )
+}
+

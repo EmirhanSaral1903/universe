@@ -20,7 +20,7 @@ export function TopBar() {
     <>
       <div className="brand">
         <h1>{t('title')}</h1>
-        <span>{solar ? t('subtitle') : mode === 'stars' ? t('subtitleStars') : mode === 'galaxy' ? t('subtitleGalaxy') : t('subtitleCosmos')}</span>
+        <span>{solar ? t('subtitle') : mode === 'stars' ? t('subtitleStars') : mode === 'galaxy' ? t('subtitleGalaxy') : mode === 'sky' ? t('subtitleSky') : t('subtitleCosmos')}</span>
       </div>
       <div className="panel toolbar">
         <div className="modes">
@@ -28,6 +28,7 @@ export function TopBar() {
           <button className={mode === 'stars' ? 'on' : ''} onClick={() => setMode('stars')}>{t('modeStars')}</button>
           <button className={mode === 'galaxy' ? 'on' : ''} onClick={() => setMode('galaxy')}>{t('modeGalaxy')}</button>
           <button className={mode === 'cosmos' ? 'on' : ''} onClick={() => setMode('cosmos')}>{t('modeCosmos')}</button>
+          <button className={mode === 'sky' ? 'on' : ''} onClick={() => setMode('sky')}>{t('modeSky')}</button>
         </div>
         {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
         {solar && (
@@ -44,6 +45,9 @@ export function TopBar() {
         {mode === 'stars' && (
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}
+        {mode === 'sky' && (
+          <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
+        )}
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
         <TourMenu />
@@ -56,6 +60,7 @@ export function TopBar() {
       {mode === 'stars' && <div className="panel note">{t('starsNote')}</div>}
       {mode === 'galaxy' && <div className="panel note">{t('galaxyNote')}</div>}
       {mode === 'cosmos' && <div className="panel note">{t('cosmosNote')}</div>}
+      {mode === 'sky' && <div className="panel note">{t('skyNote')}</div>}
     </>
   )
 }

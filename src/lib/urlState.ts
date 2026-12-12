@@ -16,7 +16,7 @@ import { useStore, type Mode } from '../store'
  *   ?v=stars&h=TRAPPIST-1&p=TRAPPIST-1+e&x=1
  *                             HIP numarası olmayan gezegen konağı, seçili gezegen, ötegezegen katmanı açık
  */
-const MODES: Mode[] = ['solar', 'stars', 'galaxy', 'cosmos']
+const MODES: Mode[] = ['solar', 'stars', 'galaxy', 'cosmos', 'sky']
 const TITLE = { tr: 'Evren', en: 'Universe' }
 
 /** Sayfa açılırken URL'deki durumu uygular */

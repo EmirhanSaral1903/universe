@@ -238,7 +238,7 @@ export function Search() {
   }
 
   const modeLabel = (m: Mode) =>
-    m === 'solar' ? t('modeSolar') : m === 'stars' ? t('modeStars') : m === 'galaxy' ? t('modeGalaxy') : t('modeCosmos')
+    m === 'solar' ? t('modeSolar') : m === 'stars' ? t('modeStars') : m === 'galaxy' ? t('modeGalaxy') : m === 'sky' ? t('modeSky') : t('modeCosmos')
 
   return (
     <div className="panel search" role="search">

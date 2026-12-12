@@ -19,6 +19,7 @@ import { Sun } from './Sun'
 // Güneş Sistemi dışındaki görünümler ayrı parçalarda: ilk açılışta indirilmez
 const StarMap = lazy(() => import('./StarMap').then((m) => ({ default: m.StarMap })))
 const GalaxyMap = lazy(() => import('./GalaxyMap').then((m) => ({ default: m.GalaxyMap })))
+const SkyView = lazy(() => import('./SkyView').then((m) => ({ default: m.SkyView })))
 const CosmosMap = lazy(() => import('./CosmosMap').then((m) => ({ default: m.CosmosMap })))
 
 function ScaleDriver() {
@@ -76,10 +77,10 @@ export function Scene() {
         </>
       ) : (
         <Suspense fallback={null}>
-          {mode === 'stars' ? <StarMap /> : mode === 'galaxy' ? <GalaxyMap /> : <CosmosMap />}
+          {mode === 'stars' ? <StarMap /> : mode === 'galaxy' ? <GalaxyMap /> : mode === 'sky' ? <SkyView /> : <CosmosMap />}
         </Suspense>
       )}
-      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
+      <OrbitControls makeDefault enabled={mode !== 'sky'} enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />
       <ViewOffset />
       <EffectComposer multisampling={4}>

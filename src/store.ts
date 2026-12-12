@@ -18,12 +18,35 @@ export const clock = { jd: dateToJD(new Date()) }
 /** Sahnedeki cisimlerin 3B nesneleri (kamera takibi için) */
 export const registry = new Map<string, Object3D>()
 
-export type Mode = 'solar' | 'stars' | 'galaxy' | 'cosmos'
+export type Mode = 'solar' | 'stars' | 'galaxy' | 'cosmos' | 'sky'
+
+/** Gökyüzü görünümünde bakış yönü ve görüş açısı (her karede değiştiği için React state'i dışında) */
+export const skyLook = { az: 180, alt: 25, fov: 70, target: null as { az: number; alt: number } | null }
+
+export interface Observer {
+  /** Hazır konum kimliği ya da 'here' (tarayıcının verdiği konum) */
+  place: string
+  lat: number
+  lon: number
+}
+
+const savedObserver = (): Observer => {
+  try {
+    const o = JSON.parse(localStorage.getItem('observer') ?? '')
+    if (typeof o.lat === 'number' && typeof o.lon === 'number') return o
+  } catch {
+    /* kayıt yok */
+  }
+  return { place: 'istanbul', lat: 41.01, lon: 28.98 }
+}
 
 interface State {
   lang: Lang
   /** Güneş Sistemi ya da yıldız komşuluğu görünümü */
   mode: Mode
+  /** Gökyüzü görünümünde gözlemcinin yeri */
+  observer: Observer
+  setObserver: (o: Observer) => void
   setMode: (m: Mode) => void
   /** Yıldız haritasında seçili yıldızın katalog indeksi */
   selectedStar: number | null
@@ -85,7 +108,23 @@ const initialLang = (localStorage.getItem('lang') as Lang) || (navigator.languag
 export const useStore = create<State>((set) => ({
   lang: initialLang,
   mode: 'solar',
-  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null })),
+  setMode: (mode) =>
+    set((s) =>
+      s.mode === mode
+        ? {}
+        : {
+            mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null,
+            // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
+            ...(mode === 'sky' && s.speedIndex > 1 ? { speedIndex: 0 } : {}),
+          },
+    ),
+  observer: savedObserver(),
+  setObserver: (observer) => {
+    localStorage.setItem('observer', JSON.stringify(observer))
+    // Güney yarımkürede varsayılan bakış kuzeye
+    skyLook.target = { az: observer.lat < 0 ? 0 : 180, alt: 25 }
+    set({ observer })
+  },
   selectedStar: null,
   selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),
   selectedGalaxy: null,

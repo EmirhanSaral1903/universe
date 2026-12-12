@@ -390,3 +390,18 @@ div.credits a:hover { text-decoration: underline; }
 .layer-list button.on { border-color: transparent; box-shadow: none; }
 .bodies .craft-dot.sat { border-radius: 1px; transform: none; width: 10px; height: 4px; }
 .label.satellite { font-size: 11px; }
+
+/* Gökyüzü görünümü */
+.sky-panel select { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+.sky-panel select option { background: #0b0f1a; }
+.sky-place { display: flex; gap: 6px; margin: 0 8px; }
+.sky-place button { padding: 6px 10px; font-size: 15px; line-height: 1; }
+.sky-coords { display: block; margin: 4px 10px 2px; font-size: 11px; color: var(--muted); }
+.sky-coords.err { color: #ff9f8a; }
+.sky-status { display: grid; gap: 2px; margin: 0 10px 4px; font-size: 12px; color: #c9d1e2; }
+.sky-status strong { font-weight: 500; color: #fff; font-size: 13px; }
+.sky-panel button.below { opacity: 0.45; }
+.sky-cardinal { font-size: 15px; font-weight: 600; color: #ffcf8a; text-shadow: 0 0 6px #000; letter-spacing: 0.05em; }
+.sky-star-label { font-size: 11px; color: #cfd8ea; transform: translate(6px, -6px); white-space: nowrap; text-shadow: 0 0 4px #000; transition: opacity 0.3s; }
+.sky-planet-label { font-size: 12px; color: var(--c, #fff); transform: translate(8px, -8px); white-space: nowrap; text-shadow: 0 0 4px #000; font-weight: 500; transition: opacity 0.3s; }
+.sky-planet-label.moon { --c: #e8e8e8; transform: translate(18px, -18px); }

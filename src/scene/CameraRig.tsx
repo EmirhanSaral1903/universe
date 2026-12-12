@@ -167,6 +167,7 @@ export function ViewOffset() {
     const st = useStore.getState()
     const open =
       !st.tour &&
+      st.mode !== 'sky' &&
       (st.mode === 'solar'
         ? st.selected != null
         : st.mode === 'stars'

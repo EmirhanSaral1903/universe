@@ -25,7 +25,7 @@ const material = (u: ReturnType<typeof uniforms>) => (
 )
 
 /** Samanyolu: galaktik düzlem boyunca yoğunlaşan, merkeze (Yay) doğru parlayan sönük yıldız tozu */
-function MilkyWay({ outside }: { outside: boolean }) {
+export function MilkyWay({ outside }: { outside: boolean }) {
   const { geometry, u, band } = useMemo(() => {
     const { north, center, y } = GAL
     const band = 45000
@@ -109,7 +109,7 @@ function SkyStars({ cat }: { cat: Catalog }) {
 }
 
 /** Takımyıldız çizgileri (gök küresi üzerinde) */
-function ConstellationLines({ cat }: { cat: Catalog }) {
+export function ConstellationLines({ cat }: { cat: Catalog }) {
   const geometry = useMemo(() => {
     const pts: number[] = []
     const a = new THREE.Vector3()
@@ -150,7 +150,7 @@ export function Starfield() {
 
   return (
     <group ref={group}>
-      {mode !== 'cosmos' && <MilkyWay outside={mode === 'galaxy'} />}
+      {mode !== 'cosmos' && mode !== 'sky' && <MilkyWay outside={mode === 'galaxy'} />}
       {cat && mode === 'solar' && <SkyStars cat={cat} />}
       {cat && mode === 'solar' && showLines && <ConstellationLines cat={cat} />}
     </group>
