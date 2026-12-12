@@ -1,5 +1,7 @@
 # universe
 
+**Canlı:** https://universe-blush-phi.vercel.app/
+
 Tarayıcıda çalışan interaktif 3B evren haritası. Şu an üç görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu** ve **Samanyolu Galaksisi**.
 
 ### Güneş Sistemi
