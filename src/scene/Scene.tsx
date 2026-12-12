@@ -11,6 +11,7 @@ import { Orbits } from './Orbits'
 import { Planet } from './Planet'
 import { DETAIL } from './galaxyModels'
 import { Starfield } from './Starfield'
+import { Satellites } from './Satellites'
 import { SmallBodies } from './SmallBodies'
 import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
@@ -70,6 +71,7 @@ export function Scene() {
           </Suspense>
           <Orbits />
           <SmallBodies />
+          <Satellites />
           <Spacecraft />
         </>
       ) : (

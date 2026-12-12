@@ -388,3 +388,5 @@ div.credits a:hover { text-decoration: underline; }
 /* Açılır menüler alttaki not ve panellerin üstünde kalsın */
 .toolbar { z-index: 60; }
 .layer-list button.on { border-color: transparent; box-shadow: none; }
+.bodies .craft-dot.sat { border-radius: 1px; transform: none; width: 10px; height: 4px; }
+.label.satellite { font-size: 11px; }

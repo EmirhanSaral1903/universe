@@ -61,6 +61,9 @@ interface State {
   /** Asteroitler, cüce gezegenler ve kuyruklu yıldızlar */
   showSmallBodies: boolean
   toggleSmallBodies: () => void
+  /** Dünya yörüngesindeki uydular */
+  showSatellites: boolean
+  toggleSatellites: () => void
   showLabels: boolean
   homeTick: number
   realScale: boolean
@@ -111,6 +114,8 @@ export const useStore = create<State>((set) => ({
   toggleSpacecraft: () => set((s) => ({ showSpacecraft: !s.showSpacecraft })),
   showSmallBodies: true,
   toggleSmallBodies: () => set((s) => ({ showSmallBodies: !s.showSmallBodies })),
+  showSatellites: true,
+  toggleSatellites: () => set((s) => ({ showSatellites: !s.showSatellites })),
   showLabels: true,
   homeTick: 0,
   realScale: false,

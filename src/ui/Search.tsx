@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BODIES } from '../data/bodies'
 import { COSMOS_OBJECTS } from '../data/cosmos'
 import { SMALL_BODIES } from '../data/smallBodies'
+import { FEATURED_SATS } from '../data/satellites'
 import { SPACECRAFT } from '../data/spacecraft'
 import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
@@ -127,6 +128,14 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
         if (!s.showSpacecraft) s.toggleSpacecraft()
         s.select(c.id)
       },
+    })
+  }
+  for (const f of FEATURED_SATS) {
+    const m = bestMatch(q, [f.name.tr, f.name.en, f.id])
+    if (m < 0) continue
+    hits.push({
+      key: 'sat:' + f.id, label: f.name[lang], sub: f.type[lang], mode: 'solar', score: m + 0.04,
+      go: () => { st.setMode('solar'); useStore.getState().select(f.id) },
     })
   }
   for (const b of SMALL_BODIES) {

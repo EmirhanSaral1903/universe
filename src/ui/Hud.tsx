@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
+import { FEATURED_SATS, isSatellite } from '../data/satellites'
 import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBodies'
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
@@ -12,7 +13,7 @@ export function TopBar() {
   const {
     lang, setLang, showOrbits, toggleOrbits, showLabels, toggleLabels, goHome, realScale, toggleScale,
     mode, setMode, showConstellations, toggleConstellations, showExoplanets, toggleExoplanets, showSpacecraft, toggleSpacecraft,
-    showSmallBodies, toggleSmallBodies,
+    showSmallBodies, toggleSmallBodies, showSatellites, toggleSatellites,
   } = useStore()
   const solar = mode === 'solar'
   return (
@@ -35,6 +36,7 @@ export function TopBar() {
               [t('orbits'), showOrbits, toggleOrbits],
               [t('spacecraft'), showSpacecraft, toggleSpacecraft],
               [t('smallBodies'), showSmallBodies, toggleSmallBodies],
+              [t('satellites'), showSatellites, toggleSatellites],
               [t('constellations'), showConstellations, toggleConstellations],
             ]}
           />
@@ -103,6 +105,7 @@ export function BodyList() {
   const expanded = selected && BODY_MAP[selected] ? (BODY_MAP[selected].parent ?? selected) : null
   const showCraft = useStore((s) => s.showSpacecraft)
   const showSmall = useStore((s) => s.showSmallBodies)
+  const showSats = useStore((s) => s.showSatellites)
   const moonCount = (id: string) => BODIES.filter((b) => b.parent === id).length
   return (
     <nav className="panel bodies" aria-label={t('bodies')}>
@@ -120,6 +123,18 @@ export function BodyList() {
           </button>
         )
       })}
+      {/* Dünya ya da bir uydu seçiliyken öne çıkan uydular */}
+      {showSats && (expanded === 'earth' || isSatellite(selected)) && (
+        <div className="group">
+          <h4>{t('satellites')}</h4>
+          {FEATURED_SATS.map((f) => (
+            <button key={f.id} className={'moon' + (selected === f.id ? ' on' : '')} onClick={() => select(f.id)}>
+              <i className="craft-dot sat" style={{ background: f.color }} />
+              {f.name[lang]}
+            </button>
+          ))}
+        </div>
+      )}
       {showCraft && (
         <>
           <h4>{t('spacecraft')}</h4>

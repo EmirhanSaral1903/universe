@@ -103,6 +103,19 @@ export function moonVisualDistance(moon: Body, parent: Body) {
 /** J2000 ekliptik eğikliği */
 export const OBLIQUITY = 23.4392911 * DEG
 
+/** Ekvatoral (ICRF/TEME) dik koordinatları sahne eksenlerine çevirir (birim korunur) */
+export function eqToScene(xe: number, ye: number, ze: number, out = new Vector3()) {
+  const c = Math.cos(OBLIQUITY), s = Math.sin(OBLIQUITY)
+  return eclToScene(xe, c * ye + s * ze, -s * ye + c * ze, out)
+}
+
+/** Greenwich ortalama yıldız zamanı (radyan); UT yerine JD kullanılır (fark < 1 dk) */
+export function gmst(jd: number) {
+  const d = jd - J2000
+  const deg = 280.46061837 + 360.98564736629 * d
+  return (((deg % 360) + 360) % 360) * DEG
+}
+
 /** Ekvatoral (ICRF) RA/Dec kutup yönünü sahne eksenlerine çevirir. */
 export function poleToScene(raDeg: number, decDeg: number, out = new Vector3()) {
   const ra = raDeg * DEG, dec = decDeg * DEG

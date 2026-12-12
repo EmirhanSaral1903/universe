@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { BODY_MAP } from '../data/bodies'
+import { isSatellite } from '../data/satellites'
 import { isSmallBody } from '../data/smallBodies'
 import { isSpacecraft } from '../data/spacecraft'
 import { effectiveRadius, view } from '../lib/scale'
@@ -17,10 +18,12 @@ const home = new THREE.Vector3()
 
 /** Seçilen cisme uçuş uzaklığı; o anki ölçekteki yarıçapa göre */
 /** Seçili cismin o anki ölçekteki yarıçapı; uzay araçları noktasal */
-const selectionRadius = (id: string) => (isSpacecraft(id) || isSmallBody(id) ? craftRadius() : effectiveRadius(BODY_MAP[id]))
+const selectionRadius = (id: string) => (isSpacecraft(id) || isSmallBody(id) || isSatellite(id) ? craftRadius() : effectiveRadius(BODY_MAP[id]))
 
 function focusDistance(id: string) {
   if (isSpacecraft(id)) return craftRadius() * 30
+  // Uydu ve Dünya'nın bir kısmı birlikte kadraja girsin
+  if (isSatellite(id)) return craftRadius() * 9
   // Kuyruklu yıldızların kuyruğu da kadraja girsin
   if (isSmallBody(id)) return craftRadius() * 70
   const body = BODY_MAP[id]

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Line, useCursor, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { BODIES, BODY_MAP, type Body } from '../data/bodies'
-import { DEG, heliocentric, moonVisualDistance, poleToScene, toVisual, visualRadius } from '../lib/orbit'
+import { DEG, eqToScene, gmst, heliocentric, moonVisualDistance, poleToScene, toVisual, visualRadius } from '../lib/orbit'
 import { ephemerisSemiMajorKm, moonOrbitPathKm, moonPositionKm } from '../lib/moonPosition'
 import { effectiveRadius, moonScaleFactor } from '../lib/scale'
 import { requestMoonTexture } from '../lib/moonTextures'
@@ -14,6 +14,19 @@ import { Label } from './Label'
 import { Ring } from './Ring'
 
 const tmp = new THREE.Vector3()
+const greenwich = new THREE.Vector3()
+const qInv = new THREE.Quaternion()
+
+/**
+ * Dünya'nın dönüş açısı yıldız zamanından: dokunun 0° boylamı (+X) Greenwich yönüne bakar.
+ * Böylece uydular ve gökyüzü görünümü kıtalarla doğru hizalanır.
+ */
+function earthSpin(jd: number, orientation: THREE.Quaternion) {
+  const th = gmst(jd)
+  eqToScene(Math.cos(th), Math.sin(th), 0, greenwich)
+  greenwich.applyQuaternion(qInv.copy(orientation).invert())
+  return Math.atan2(-greenwich.z, greenwich.x)
+}
 
 /** Yüksek hızlarda dönüş titrek görünmesin diye açısal hız sınırlandırılır */
 function spinStep(rotationHours: number, dt: number) {
@@ -164,6 +177,7 @@ export function Planet({ body }: { body: Body }) {
   const moons = useMemo(() => BODIES.filter((b) => b.parent === body.id), [body.id])
   const vf = useMemo(() => (body.parent ? moonVisualFactor(body) : 0), [body])
   const tilt = useRef<THREE.Group>(null!)
+  const cloudDrift = useRef(0)
   // Dönme ekseni: IAU kutup yönü (gezegenler) ya da basit eğiklik (uydular)
   const orientation = useMemo(() => {
     const q = new THREE.Quaternion()
@@ -189,8 +203,15 @@ export function Planet({ body }: { body: Body }) {
     }
     // Gerçek/görsel ölçek: geometri görsel yarıçapla kurulur, grup ölçeğiyle küçültülür
     tilt.current.scale.setScalar(effectiveRadius(body) / r)
-    if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
-    if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
+    if (body.id === 'earth') {
+      spin.current.rotation.y = earthSpin(clock.jd, orientation)
+      // Bulutlar Dünya ile birlikte döner, üstüne yavaş bir kayma eklenir
+      cloudDrift.current += dt * 0.004
+      if (clouds.current) clouds.current.rotation.y = spin.current.rotation.y + cloudDrift.current
+    } else {
+      if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
+      if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
+    }
   })
 
   return (
