@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { starName, useCatalog, type Catalog } from '../data/stars'
+import { Html } from '@react-three/drei'
+import { starName, useCatalog, type Catalog, type Star } from '../data/stars'
+import { GAL } from '../lib/galactic'
+import { hashAngle, orbitInPlane, planetInPlane, sqrtScale, systemDays, systemModel } from '../lib/exoSystem'
 import { useStore } from '../store'
 import { mapVertex, starFragment } from './starShader'
 
@@ -297,6 +300,122 @@ function SelectionRing({ cat }: { cat: Catalog }) {
   )
 }
 
+/** Seçilen yıldıza uçuş uzaklığı (ışık yılı): uzak yıldızlarda biraz daha geniş bakış */
+export const starFlyDist = (st: Star) => (st.sun ? 6 : Math.min(8, Math.max(1.5, st.distPc * 3.26156 * 0.04)))
+
+/**
+ * Seçili konak yıldızın gezegen sistemi, yıldızın çevresinde 3B. Gerçek ölçekte bir gezegen yörüngesi
+ * bu haritada görünmeyecek kadar küçük olduğundan sistem büyütülür (uzaklıklar karekök ölçeğinde).
+ * Geçiş yöntemiyle bulunan sistemlerin yörünge düzlemi Güneş'ten bakınca yandan görünür.
+ */
+/** Konak yıldızın gezegen sisteminin yörünge düzlemi (birim normal) */
+function systemNormal(cat: Catalog, index: number) {
+  const host = cat.hosts[cat.stars[index].host!]
+  const sunDir = new THREE.Vector3().fromArray(cat.pos, index * 3).normalize()
+  const ang = hashAngle(host.name, 3)
+  if (host.planets.some((k) => cat.planets[k].method === 'Transit')) {
+    // Kenardan görünüm: normal, Güneş doğrultusuna dik
+    return new THREE.Vector3().crossVectors(sunDir, GAL.north).normalize().applyAxisAngle(sunDir, ang)
+  }
+  const t = hashAngle(host.name, 9) / 2
+  return new THREE.Vector3(Math.sin(t) * Math.cos(ang), Math.cos(t), Math.sin(t) * Math.sin(ang)).normalize()
+}
+
+function ExoSystem3D({ cat, index }: { cat: Catalog; index: number }) {
+  const st = cat.stars[index]
+  const host = cat.hosts[st.host!]
+  const sel = useStore((s) => s.selectedPlanet)
+  const selectPlanet = useStore((s) => s.selectPlanet)
+  const group = useRef<THREE.Group>(null!)
+  const planets = useRef<(THREE.Mesh | null)[]>([])
+
+  const sys = useMemo(() => {
+    const m = systemModel(cat, host, st)
+    if (!m) return null
+    const R = starFlyDist(st) * 0.27
+    const pos = new THREE.Vector3().fromArray(cat.pos, index * 3)
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), systemNormal(cat, index))
+    const map = ([x, y]: [number, number]) => {
+      const r = Math.hypot(x, y)
+      const k = r > 0 ? (R * sqrtScale(r, m.extent)) / r : 0
+      return new THREE.Vector3(x * k, y * k, 0)
+    }
+    const orbits = m.items.map((it) => orbitInPlane(it).map(map))
+    const hz = m.hz && m.hz.inner < m.extent ? [R * sqrtScale(m.hz.inner, m.extent), R * sqrtScale(Math.min(m.hz.outer, m.extent * 1.2), m.extent)] : null
+    const [cr, cg, cb] = cat.color.subarray(index * 3, index * 3 + 3)
+    return { m, R, pos, q, map, orbits, hz, starColor: new THREE.Color(cr * 2.2, cg * 2.2, cb * 2.2) }
+  }, [cat, host, st, index])
+
+  const near = useRef(0)
+  useFrame(({ camera }) => {
+    if (!sys) return
+    // Yalnızca yaklaşınca belirir
+    const d = camera.position.distanceTo(sys.pos)
+    near.current = 1 - THREE.MathUtils.smoothstep(d, sys.R * 6, sys.R * 14)
+    group.current.visible = near.current > 0.01
+    const days = systemDays(sys.m)
+    sys.m.items.forEach((it, j) => {
+      const mesh = planets.current[j]
+      if (mesh) mesh.position.copy(sys.map(planetInPlane(it, days)))
+    })
+  })
+
+  if (!sys) return null
+  return (
+    <group ref={group} position={sys.pos} quaternion={sys.q}>
+      {/* Yıldız: sönük kırmızı cücelerde bile sistemin merkezi görünsün */}
+      <mesh>
+        <sphereGeometry args={[sys.R * 0.035, 24, 16]} />
+        <meshBasicMaterial color={sys.starColor} toneMapped={false} />
+      </mesh>
+      {sys.hz && (
+        <mesh>
+          <ringGeometry args={[sys.hz[0], sys.hz[1], 96]} />
+          <meshBasicMaterial color="#5ac882" transparent opacity={0.09} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+      {sys.orbits.map((pts, j) => (
+        <lineLoop key={j}>
+          <bufferGeometry onUpdate={(g) => g.setFromPoints(pts)} />
+          <lineBasicMaterial
+            color={sys.m.items[j].k === sel ? '#ffb347' : '#c8d2eb'}
+            transparent
+            opacity={sys.m.items[j].k === sel ? 0.9 : 0.35}
+            depthWrite={false}
+          />
+        </lineLoop>
+      ))}
+      {sys.m.items.map((it, j) => {
+        const size = sys.R * 0.012 * (1 + Math.log2(1 + (it.p.radius ?? 3)) * 0.6)
+        const short = it.p.name.startsWith(host.name + ' ') ? it.p.name.slice(host.name.length + 1) : it.p.name
+        return (
+          <mesh
+            key={it.k}
+            ref={(el) => void (planets.current[j] = el)}
+            onClick={(e) => {
+              e.stopPropagation()
+              selectPlanet(sel === it.k ? null : it.k)
+            }}
+          >
+            <sphereGeometry args={[size * (it.k === sel ? 1.35 : 1), 20, 14]} />
+            <meshBasicMaterial color={it.color} toneMapped={false} />
+            <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }} position={[0, size * 2.2, 0]}>
+              <div
+                className={'label exo-planet' + (it.k === sel ? ' active' : '')}
+                style={{ ['--c' as string]: it.color }}
+                onClick={() => selectPlanet(sel === it.k ? null : it.k)}
+                title={it.p.name}
+              >
+                {short}
+              </div>
+            </Html>
+          </mesh>
+        )
+      })}
+    </group>
+  )
+}
+
 export const STAR_HOME = new THREE.Vector3(0, 16, 38)
 const ORIGIN = new THREE.Vector3()
 const target = new THREE.Vector3()
@@ -311,6 +430,10 @@ function StarRig({ cat }: { cat: Catalog }) {
   const homeTick = useStore((s) => s.homeTick)
   const mode = useRef<'idle' | 'fly' | 'home'>('home')
   const flyDist = useRef(3)
+  /** Gezegenli yıldızlarda yörünge düzleminin normali: sistem ~30° yukarıdan görünsün */
+  const approach = useRef<THREE.Vector3 | null>(null)
+  const needDir = useRef(false)
+  const flyDir = useRef(new THREE.Vector3())
 
   // Haritaya girişte kamera Güneş'in hemen yanından başlayıp dışarı doğru uzaklaşır
   useEffect(() => {
@@ -323,9 +446,9 @@ function StarRig({ cat }: { cat: Catalog }) {
   useEffect(() => {
     if (selected == null) return
     target.fromArray(cat.pos, selected * 3)
-    const st = cat.stars[selected]
-    // Uzak yıldızlarda biraz daha geniş bakış
-    flyDist.current = st.sun ? 6 : Math.min(8, Math.max(1.5, st.distPc * 3.26156 * 0.04))
+    flyDist.current = starFlyDist(cat.stars[selected])
+    approach.current = cat.stars[selected].host != null ? systemNormal(cat, selected) : null
+    needDir.current = true
     mode.current = 'fly'
   }, [selected, cat])
 
@@ -344,9 +467,21 @@ function StarRig({ cat }: { cat: Catalog }) {
       if (camera.position.distanceTo(STAR_HOME) < 0.05) mode.current = 'idle'
     } else if (mode.current === 'fly' && selected != null) {
       target.fromArray(cat.pos, selected * 3)
-      // Yaklaşma yönü: yıldızdan kameraya doğru (yıldızın ardında kalan bölge görünür)
-      dirv.subVectors(camera.position, target).normalize()
-      desired.copy(target).addScaledVector(dirv, flyDist.current)
+      if (needDir.current) {
+        // Yaklaşma yönü uçuş başında bir kez: yıldızdan kameraya doğru (yıldızın ardında kalan bölge görünür)
+        needDir.current = false
+        dirv.subVectors(camera.position, target).normalize()
+        const n = approach.current
+        if (n) {
+          const nn = n.clone()
+          if (nn.dot(dirv) < 0) nn.negate()
+          const side = dirv.clone().addScaledVector(nn, -dirv.dot(nn))
+          if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
+          dirv.copy(side.normalize()).multiplyScalar(Math.cos(0.55)).addScaledVector(nn, Math.sin(0.55)).normalize()
+        }
+        flyDir.current.copy(dirv)
+      }
+      desired.copy(target).addScaledVector(flyDir.current, flyDist.current)
       controls.target.lerp(target, k)
       camera.position.lerp(desired, k)
       if (controls.target.distanceTo(target) < 0.01 && camera.position.distanceTo(desired) < 0.02 * flyDist.current) {
@@ -362,11 +497,13 @@ function StarRig({ cat }: { cat: Catalog }) {
 export function StarMap() {
   const cat = useCatalog()
   const exo = useStore((s) => s.showExoplanets)
+  const sel = useStore((s) => s.selectedStar)
   if (!cat) return null
   return (
     <>
       <Points cat={cat} />
       {exo && <HostMarkers cat={cat} />}
+      {sel != null && cat.stars[sel].host != null && <ExoSystem3D key={sel} cat={cat} index={sel} />}
       <DistanceRings />
       <SelectionRing cat={cat} />
       <Labels cat={cat} />

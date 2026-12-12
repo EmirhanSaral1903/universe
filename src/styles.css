@@ -342,3 +342,4 @@ div.credits a:hover { text-decoration: underline; }
 .label.craft { transform: translateY(-16px); font-size: 11px; }
 .bodies .craft-dot { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
 .desc.muted { color: var(--muted); font-style: italic; }
+.label.exo-planet { font-size: 10px; padding: 1px 6px; pointer-events: auto; }

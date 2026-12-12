@@ -91,8 +91,8 @@ const dict = {
   exoInHZ: { tr: 'Yaşanabilir bölgede', en: 'In the habitable zone' },
   exoEarthOrbit: { tr: 'Dünya’nın yörüngesi', en: 'Earth’s orbit' },
   exoDiagramNote: {
-    tr: 'Yukarıdan görünüm; uzaklıklar karekök ölçeğinde, gezegen boyutları büyütülmüş. Hareket hızları birbirine oranla gerçek.',
-    en: 'Top-down view; distances on a square-root scale, planet sizes exaggerated. Relative speeds are true to life.',
+    tr: 'Yukarıdan görünüm; uzaklıklar karekök ölçeğinde, gezegen boyutları büyütülmüş. Hareket hızları birbirine oranla gerçek. Haritada da sistem yıldızın çevresinde büyütülmüş olarak 3B dolanır; geçiş yöntemiyle bulunan sistemler bize yandan görünecek biçimde yönlendirildi.',
+    en: 'Top-down view; distances on a square-root scale, planet sizes exaggerated. Relative speeds are true to life. On the map the system also orbits its star in 3D, enlarged; systems found by transit are oriented so we see them edge-on.',
   },
   exoRadius: { tr: 'Yarıçap', en: 'Radius' },
   exoA: { tr: 'Yıldızına uzaklık', en: 'Distance from star' },
