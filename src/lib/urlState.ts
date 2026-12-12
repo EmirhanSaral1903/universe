@@ -1,4 +1,5 @@
 import { BODY_MAP } from '../data/bodies'
+import { COSMOS_MAP } from '../data/cosmos'
 import { GALAXY_MAP } from '../data/galaxy'
 import { loadCatalog, starName } from '../data/stars'
 import { useStore, type Mode } from '../store'
@@ -11,7 +12,7 @@ import { useStore, type Mode } from '../store'
  *   ?v=stars&h=TRAPPIST-1&p=TRAPPIST-1+e&x=1
  *                             HIP numarası olmayan gezegen konağı, seçili gezegen, ötegezegen katmanı açık
  */
-const MODES: Mode[] = ['solar', 'stars', 'galaxy']
+const MODES: Mode[] = ['solar', 'stars', 'galaxy', 'cosmos']
 const TITLE = { tr: 'Evren', en: 'Universe' }
 
 /** Sayfa açılırken URL'deki durumu uygular */
@@ -25,6 +26,7 @@ export function applyUrlState() {
   const o = p.get('o')
   if (o && mode === 'solar' && BODY_MAP[o]) st.select(o)
   if (o && mode === 'galaxy' && GALAXY_MAP[o]) st.selectGalaxy(o)
+  if (o && mode === 'cosmos' && COSMOS_MAP[o]) st.selectCosmos(o)
   if (mode === 'stars' && p.get('x') === '1') st.toggleExoplanets()
   const s = p.get('s')
   const h = p.get('h')
@@ -58,6 +60,9 @@ export function syncUrlState() {
         name = BODY_MAP[st.selected].name[st.lang]
       }
       if (st.realScale) p.set('r', '1')
+    } else if (st.mode === 'cosmos' && st.selectedCosmos) {
+      p.set('o', st.selectedCosmos)
+      name = COSMOS_MAP[st.selectedCosmos].name[st.lang]
     } else if (st.mode === 'galaxy' && st.selectedGalaxy) {
       p.set('o', st.selectedGalaxy)
       name = GALAXY_MAP[st.selectedGalaxy].name[st.lang]
@@ -86,7 +91,7 @@ export function syncUrlState() {
     if (
       s.mode !== prev.mode || s.selected !== prev.selected || s.selectedStar !== prev.selectedStar ||
       s.selectedPlanet !== prev.selectedPlanet || s.showExoplanets !== prev.showExoplanets ||
-      s.selectedGalaxy !== prev.selectedGalaxy || s.realScale !== prev.realScale || s.lang !== prev.lang
+      s.selectedGalaxy !== prev.selectedGalaxy || s.selectedCosmos !== prev.selectedCosmos || s.realScale !== prev.realScale || s.lang !== prev.lang
     ) update()
   })
 }

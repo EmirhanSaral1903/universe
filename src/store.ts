@@ -18,7 +18,7 @@ export const clock = { jd: dateToJD(new Date()) }
 /** Sahnedeki cisimlerin 3B nesneleri (kamera takibi için) */
 export const registry = new Map<string, Object3D>()
 
-export type Mode = 'solar' | 'stars' | 'galaxy'
+export type Mode = 'solar' | 'stars' | 'galaxy' | 'cosmos'
 
 interface State {
   lang: Lang
@@ -31,6 +31,9 @@ interface State {
   /** Galaksi görünümünde seçili nesne */
   selectedGalaxy: string | null
   selectGalaxy: (id: string | null) => void
+  /** Kozmos görünümünde seçili yapı */
+  selectedCosmos: string | null
+  selectCosmos: (id: string | null) => void
   showConstellations: boolean
   toggleConstellations: () => void
   /** Yıldız haritasında ötegezegen konaklarını işaretle */
@@ -65,11 +68,13 @@ const initialLang = (localStorage.getItem('lang') as Lang) || (navigator.languag
 export const useStore = create<State>((set) => ({
   lang: initialLang,
   mode: 'solar',
-  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null })),
+  setMode: (mode) => set((s) => (s.mode === mode ? {} : { mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null })),
   selectedStar: null,
   selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),
   selectedGalaxy: null,
   selectGalaxy: (selectedGalaxy) => set({ selectedGalaxy }),
+  selectedCosmos: null,
+  selectCosmos: (selectedCosmos) => set({ selectedCosmos }),
   showConstellations: false,
   toggleConstellations: () => set((s) => ({ showConstellations: !s.showConstellations })),
   showExoplanets: false,
@@ -98,7 +103,7 @@ export const useStore = create<State>((set) => ({
   setSpeed: (speedIndex) => set({ speedIndex }),
   toggleOrbits: () => set((s) => ({ showOrbits: !s.showOrbits })),
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
-  goHome: () => set((s) => ({ selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, homeTick: s.homeTick + 1 })),
+  goHome: () => set((s) => ({ selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, homeTick: s.homeTick + 1 })),
 }))
 
 /** Simülasyonun saniyedeki gün cinsinden hızı (yön dahil, duraklatılmışsa 0) */

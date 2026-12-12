@@ -15,13 +15,14 @@ export function TopBar() {
     <>
       <div className="brand">
         <h1>{t('title')}</h1>
-        <span>{solar ? t('subtitle') : mode === 'stars' ? t('subtitleStars') : t('subtitleGalaxy')}</span>
+        <span>{solar ? t('subtitle') : mode === 'stars' ? t('subtitleStars') : mode === 'galaxy' ? t('subtitleGalaxy') : t('subtitleCosmos')}</span>
       </div>
       <div className="panel toolbar">
         <div className="modes">
           <button className={solar ? 'on' : ''} onClick={() => setMode('solar')}>{t('modeSolar')}</button>
           <button className={mode === 'stars' ? 'on' : ''} onClick={() => setMode('stars')}>{t('modeStars')}</button>
           <button className={mode === 'galaxy' ? 'on' : ''} onClick={() => setMode('galaxy')}>{t('modeGalaxy')}</button>
+          <button className={mode === 'cosmos' ? 'on' : ''} onClick={() => setMode('cosmos')}>{t('modeCosmos')}</button>
         </div>
         {solar && <button className={realScale ? 'on' : ''} onClick={toggleScale}>{t('realScale')}</button>}
         {solar && <button className={showOrbits ? 'on' : ''} onClick={toggleOrbits}>{t('orbits')}</button>}
@@ -41,6 +42,7 @@ export function TopBar() {
       {solar && realScale && <div className="panel note">{t('realNote')}</div>}
       {mode === 'stars' && <div className="panel note">{t('starsNote')}</div>}
       {mode === 'galaxy' && <div className="panel note">{t('galaxyNote')}</div>}
+      {mode === 'cosmos' && <div className="panel note">{t('cosmosNote')}</div>}
     </>
   )
 }
@@ -120,7 +122,11 @@ export function Hint() {
   return (
     <>
       <div className="hint">{t('hint')}</div>
-      {mode === 'galaxy' ? (
+      {mode === 'cosmos' ? (
+        <a className="credits" href="https://doi.org/10.1088/0067-0049/199/2/26" target="_blank" rel="noreferrer">
+          {t('cosmosCredits')}: 2MASS Redshift Survey (Huchra et al. 2012)
+        </a>
+      ) : mode === 'galaxy' ? (
         <a className="credits" href="https://doi.org/10.3847/1538-4357/ab4a11" target="_blank" rel="noreferrer">
           {t('galaxyCredits')}: Reid et al. 2019 (ApJ 885, 131)
         </a>

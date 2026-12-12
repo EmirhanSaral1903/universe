@@ -90,6 +90,11 @@ export function GalaxyPanel() {
           </div>
         ))}
       </dl>
+      {(o.id === 'localgroup' || o.id === 'milkyway') && (
+        <div className="jump">
+          <button className="back" onClick={() => setMode('cosmos')}>{t('openCosmos')} →</button>
+        </div>
+      )}
       {o.id === 'sun' && (
         <div className="jump">
           <button className="back" onClick={() => setMode('stars')}>{t('openStars')} →</button>

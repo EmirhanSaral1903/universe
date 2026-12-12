@@ -12,3 +12,7 @@ Her ikisi de `scripts/build-stars.mjs` ile üretilir.
   Composite Parameters tablosu (NASA/Caltech-IPAC). Kamu malı veri; NASA Exoplanet Archive'a atıf yapılır.
   `scripts/build-exoplanets.mjs` ile üretilir: konak yıldızlar `stars.json` ile eşleştirilir, katalogda olmayanlar
   (çoğu sönük Kepler ve TESS yıldızı) yeni yıldız olarak eklenir.
+
+- `galaxies.bin` — [2MASS Redshift Survey](https://doi.org/10.1088/0067-0049/199/2/26) (Huchra ve ark. 2012, ApJS 199, 26),
+  VizieR J/ApJS/199/26. `scripts/build-galaxies.mjs` ile üretilir: konumlar Hubble yasasıyla (H0 = 70 km/s/Mpc),
+  yakın galaksilerde ölçülmüş uzaklıklarla.

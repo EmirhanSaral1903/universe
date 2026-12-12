@@ -150,7 +150,7 @@ export function Starfield() {
 
   return (
     <group ref={group}>
-      <MilkyWay outside={mode === 'galaxy'} />
+      {mode !== 'cosmos' && <MilkyWay outside={mode === 'galaxy'} />}
       {cat && mode === 'solar' && <SkyStars cat={cat} />}
       {cat && mode === 'solar' && showLines && <ConstellationLines cat={cat} />}
     </group>

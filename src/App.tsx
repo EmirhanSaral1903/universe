@@ -3,6 +3,7 @@ import { Scene } from './scene/Scene'
 import { BodyList, Hint, TimeBar, TopBar } from './ui/Hud'
 import { InfoPanel } from './ui/InfoPanel'
 import { StarList, StarPanel } from './ui/Stars'
+import { CosmosList, CosmosPanel } from './ui/Cosmos'
 import { GalaxyList, GalaxyPanel } from './ui/Galaxy'
 import { Search } from './ui/Search'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
@@ -54,8 +55,8 @@ export default function App() {
       )}
       <TopBar />
       <Search />
-      {solar ? <BodyList /> : mode === 'stars' ? <StarList /> : <GalaxyList />}
-      {solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : <GalaxyPanel />}
+      {solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : <CosmosList />}
+      {solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : <CosmosPanel />}
       {solar && <TimeBar />}
       <Hint />
       {webgl && <Loader />}

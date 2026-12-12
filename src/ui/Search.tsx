@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BODIES } from '../data/bodies'
+import { COSMOS_OBJECTS } from '../data/cosmos'
 import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
 import { LY_PER_PC, designations, shortDesignation, starName, useCatalog, type Catalog } from '../data/stars'
@@ -113,6 +114,16 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
       go: () => { st.setMode('galaxy'); useStore.getState().selectGalaxy(o.id) },
     })
   }
+  for (const o of COSMOS_OBJECTS) {
+    // Galaksi görünümünde de olanlar (Yerel Grup) orada kalsın
+    if (o.id === 'localgroup') continue
+    const m = bestMatch(q, [o.name.tr, o.name.en, o.id, ...(o.name.en.match(/\(([^)]+)\)/)?.slice(1) ?? [])])
+    if (m < 0) continue
+    hits.push({
+      key: 'c:' + o.id, label: o.name[lang], sub: o.type[lang], mode: 'cosmos', score: m + 0.15,
+      go: () => { st.setMode('cosmos'); useStore.getState().selectCosmos(o.id) },
+    })
+  }
   if (cat) {
     const starHits: Hit[] = []
     const index = starIndex(cat)
@@ -194,7 +205,8 @@ export function Search() {
     input.current?.blur()
   }
 
-  const modeLabel = (m: Mode) => (m === 'solar' ? t('modeSolar') : m === 'stars' ? t('modeStars') : t('modeGalaxy'))
+  const modeLabel = (m: Mode) =>
+    m === 'solar' ? t('modeSolar') : m === 'stars' ? t('modeStars') : m === 'galaxy' ? t('modeGalaxy') : t('modeCosmos')
 
   return (
     <div className="panel search" role="search">
