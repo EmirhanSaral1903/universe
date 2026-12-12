@@ -2,7 +2,7 @@
 
 **Canlı:** https://universe-blush-phi.vercel.app/
 
-Tarayıcıda çalışan interaktif 3B evren haritası. Dört görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu**, **Samanyolu Galaksisi** ve **Kozmos**.
+Tarayıcıda çalışan interaktif 3B evren haritası. Beş görünüm var: **Güneş Sistemi**, **Yıldız Komşuluğu**, **Samanyolu Galaksisi**, **Kozmos** ve **Gökyüzü**.
 Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli turlar** birbirine bağlar.
 
 ### Güneş Sistemi
@@ -18,6 +18,11 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - **Uzay araçları**: Voyager 1–2, Pioneer 10–11, New Horizons, Parker Solar Probe, Europa Clipper ve JWST
   JPL Horizons verisiyle gerçek konumlarında; kat edilen ve kalan yörünge, Güneş'e/Dünya'ya uzaklık,
   sinyal gecikmesi, hız ve görev süresi canlı olarak
+- **Küçük cisimler**: JPL SBDB'den ~86.000 asteroit ve Kuiper kuşağı cismi GPU'da gerçek yörüngelerinde
+  (ana kuşak, Truva asteroitleri, Kuiper kuşağı); cüce gezegenler, adlı asteroitler, iyon ve toz kuyruklu
+  kuyruklu yıldızlar ('Oumuamua, Borisov gibi yıldızlararası ziyaretçiler dahil)
+- **Dünya yörüngesindeki uydular**: CelesTrak'tan ~17.000 aktif uydu (J2 ve sürtünmeli Kepler yayılımı);
+  ISS, Tiangong, Hubble, Türksat 6A, İMECE, GPS ve GOES-19 için ayrıntılı panel; Dünya yıldız zamanına göre döner
 
 ### Yıldız Komşuluğu
 - ~11.600 yıldız (V ≤ 6,5 + 25 parsek içindeki tüm yıldızlar) Güneş'ten gerçek 3B uzaklıklarında (1 birim = 1 ışık yılı)
@@ -36,6 +41,7 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - Güneş'in konumu, Sagittarius A*, bulutsular, kümeler ve uydu galaksiler tıklanabilir
 - **Yerel Grup**: Andromeda (M31), Üçgen (M33), M32, M110 ve cüce galaksiler gerçek yön ve uzaklıklarında;
   sarmalların diskleri gökyüzündeki gerçek eğiklik ve konum açılarına göre yönlendirilmiştir
+- **Messier nesneleri**: küresel kümeler, açık kümeler ve bulutsular 3B konumlarında
 
 ### Kozmos
 - 2MASS Redshift Survey'den ~43.500 gerçek galaksi 3B konumlarında (1 birim = 1 milyon ışık yılı);
@@ -45,6 +51,16 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   Perseus–Balık, Saç, Shapley, Çoban Boşluğu, Sloan Büyük Duvarı tıklanabilir
 - Gözlemlenebilir evrenin sınırı (46,5 milyar ışık yılı) ve kozmik mikrodalga arka plan küresi;
   2MRS'in ötesindeki büyük ölçekli yapı görsel temsildir
+
+### Gökyüzü
+- Seçilen şehirden (ya da konumundan) ve saatten **gerçek gökyüzü**: yıldızlar, gezegenler, evreli Ay, Güneş
+- Gündüz, alacakaranlık ve gece gök rengi; geceleri Samanyolu ve takımyıldızlar; ufuk ve yön işaretleri
+- **110 Messier nesnesi** tür simgeleriyle (galaksi, bulutsu, küme); uzaklık, parlaklık, görünen boyut,
+  şu anki yükseklik ve nasıl görüleceği; aramada `M13`, `NGC 6720` gibi adlar
+
+### Boyut karşılaştırma
+- Nötron yıldızından VY Canis Majoris'e 28 cisim yan yana gerçek oranlarında; çap ve hacim oranı,
+  basamak basamak büyütme
 
 ### Rehberli turlar
 - **Dünya'dan evrenin sınırına** (12 adım), **Gezegenler turu** ve **Başka dünyalar** (ötegezegenler)
@@ -84,6 +100,9 @@ Diğer veri dosyaları:
 - Ötegezegenler: `node scripts/build-exoplanets.mjs <pscomppars.csv>` (önce `build-stars.mjs`)
 - Galaksiler: `node scripts/build-galaxies.mjs <2mrs.tsv>`
 - Uzay araçları: `node scripts/fetch-spacecraft.mjs` (JPL Horizons API)
+- Küçük cisimler: `node scripts/build-small-bodies.mjs` (JPL SBDB API)
+- Yapay uydular: `node scripts/fetch-satellites.mjs` (CelesTrak; uygulama önce canlı veriyi dener, olmazsa bu
+  anlık görüntüyü kullanır, bu yüzden ara sıra yenilenmeli)
 
 İndirme sorguları her betiğin başındaki açıklamadadır.
 
@@ -106,3 +125,6 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Uzay aracı konumları: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
 - Galaksiler: 2MASS Redshift Survey, Huchra ve ark. 2012, ApJS 199, 26 ([VizieR](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=J/ApJS/199/26))
 - Laniakea: Tully ve ark. 2014, Nature 513, 71
+- Asteroitler ve kuyruklu yıldızlar: [JPL Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html)
+- Yapay uydular: [CelesTrak](https://celestrak.org/) GP verisi
+- Messier kataloğu: SEDS Messier verisi ve Wikipedia *Messier object* tablosu
