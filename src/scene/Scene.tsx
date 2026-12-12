@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, lazy } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
@@ -10,13 +10,15 @@ import { AsteroidBelt } from './AsteroidBelt'
 import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
-import { CosmosMap } from './CosmosMap'
-import { GalaxyMap } from './GalaxyMap'
 import { DETAIL } from './galaxyModels'
-import { StarMap } from './StarMap'
 import { Starfield } from './Starfield'
 import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
+
+// Güneş Sistemi dışındaki görünümler ayrı parçalarda: ilk açılışta indirilmez
+const StarMap = lazy(() => import('./StarMap').then((m) => ({ default: m.StarMap })))
+const GalaxyMap = lazy(() => import('./GalaxyMap').then((m) => ({ default: m.GalaxyMap })))
+const CosmosMap = lazy(() => import('./CosmosMap').then((m) => ({ default: m.CosmosMap })))
 
 function ScaleDriver() {
   useFrame((_, dt) => {
@@ -70,12 +72,10 @@ export function Scene() {
           <AsteroidBelt />
           <Spacecraft />
         </>
-      ) : mode === 'stars' ? (
-        <StarMap />
-      ) : mode === 'galaxy' ? (
-        <GalaxyMap />
       ) : (
-        <CosmosMap />
+        <Suspense fallback={null}>
+          {mode === 'stars' ? <StarMap /> : mode === 'galaxy' ? <GalaxyMap /> : <CosmosMap />}
+        </Suspense>
       )}
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />

@@ -172,7 +172,8 @@ export function loadCatalog() {
     const [s, l, x] = await Promise.all([
       fetch(`${base}data/stars.json`).then((r) => r.json()),
       fetch(`${base}data/constellation-lines.json`).then((r) => r.json()),
-      fetch(`${base}data/exoplanets.json`).then((r) => r.json()),
+      // Güneş Sistemi açılışında dokularla yarışmasın
+      fetch(`${base}data/exoplanets.json`, { priority: 'low' }).then((r) => r.json()),
     ])
     const stars: Star[] = [SUN]
     // Ötegezegen konaklarından HYG kataloğunda olmayanlar listenin sonuna eklenir (indeksler build betiğiyle uyumlu)
