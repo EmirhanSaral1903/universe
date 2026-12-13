@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
-import { BODIES, BODY_MAP } from '../data/bodies'
+import { BODY_MAP } from '../data/bodies'
 import { PLACES, PLACE_MAP } from '../data/places'
 import { useT } from '../i18n'
 import { CONSTELLATIONS } from '../data/constellations'
 import { KIND_ABOUT, KIND_COLOR, KIND_NAME, MESSIER_MAP } from '../data/messier'
 import { poleToScene } from '../lib/orbit'
-import { altAz, bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
-import { clock, skyLook, useStore } from '../store'
+import { altAz, compass, moonPhase, observerAU, SOLAR_DAY_H, worldDirection, worldFrame, worldSkyBodies } from '../lib/sky'
+import { WORLD_MAP, WORLDS } from '../data/worlds'
+import { Vector3 } from 'three'
+import { clock, siteFrame, skyLook, skySite, useStore } from '../store'
+import { useShallow } from 'zustand/react/shallow'
 import { SkyPasses } from './SkyPasses'
 import { SkyEvents } from './SkyEvents'
 import { LY_KM, TravelTimes } from './Travel'
@@ -14,7 +17,6 @@ import { WikiPhoto } from './wiki'
 import { BORTLE, bortleClass } from '../lib/bortle'
 import { useCatalog } from '../data/stars'
 
-const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
 
 /** Güneş yüksekliğinden günün evresi */
 function dayPhase(alt: number): 'day' | 'civil' | 'nautical' | 'astro' | 'night' {
@@ -42,20 +44,40 @@ export function SkyPanel() {
   const setObserver = useStore((s) => s.setObserver)
   const [, setTick] = useState(0)
   const [geoError, setGeoError] = useState(false)
-  const [tab, setTab] = useState<'now' | 'sats' | 'events'>('now')
+  const [tabSel, setTab] = useState<'now' | 'sats' | 'events'>('now')
+  const site = useStore(useShallow((s) => skySite(s)))
+  const setSkyWorld = useStore((s) => s.setSkyWorld)
+  const worldPlace = useStore((s) => s.worldPlace)
+  const onEarth = site.world === 'earth'
+  // Başka dünyada uydu geçişleri ve takvim (Dünya'dan görülen olaylar) yok
+  const tab = onEarth ? tabSel : 'now'
 
   useEffect(() => {
     const h = setInterval(() => setTick((x) => x + 1), 1000)
     return () => clearInterval(h)
   }, [])
 
-  const f = horizonFrame(observer.lat, observer.lon, clock.jd)
-  const rows = IDS.map((id) => ({ id, ...bodyAltAz(id, clock.jd, f) }))
+  const f = worldFrame(site.world, site.lat, site.lon, clock.jd)
+  const obs = observerAU(site.world, f, clock.jd)
+  const v = new Vector3()
+  const rows = worldSkyBodies(site.world).map((id) => {
+    worldDirection(id, clock.jd, obs, v)
+    return { id, ...altAz(v, f) }
+  })
   const sunAlt = rows[0].alt
-  const phase = dayPhase(sunAlt)
+  // Havasız Ay'da alacakaranlık yok: Güneş batınca hemen gece
+  const phase = site.world === 'moon' ? (sunAlt > -0.27 ? 'day' : 'night') : dayPhase(sunAlt)
   const moon = moonPhase(clock.jd)
   const fmt = (n: number) => n.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 0 })
-  const latLon = `${Math.abs(observer.lat).toFixed(2)}° ${observer.lat >= 0 ? (lang === 'tr' ? 'K' : 'N') : lang === 'tr' ? 'G' : 'S'}, ${Math.abs(observer.lon).toFixed(2)}° ${observer.lon >= 0 ? (lang === 'tr' ? 'D' : 'E') : lang === 'tr' ? 'B' : 'W'}`
+  const lon = ((site.lon + 540) % 360) - 180
+  const latLon = `${Math.abs(site.lat).toFixed(2)}° ${site.lat >= 0 ? (lang === 'tr' ? 'K' : 'N') : lang === 'tr' ? 'G' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? (lang === 'tr' ? 'D' : 'E') : lang === 'tr' ? 'B' : 'W'}`
+  const world = WORLD_MAP[site.world]
+  const dayH = SOLAR_DAY_H[site.world]
+  const dayLen = dayH < 48
+    ? `${Math.floor(dayH)} ${lang === 'tr' ? 'sa' : 'h'} ${Math.round((dayH % 1) * 60)} ${lang === 'tr' ? 'dk' : 'min'}`
+    : `${fmt(dayH / 24)} ${lang === 'tr' ? 'Dünya günü' : 'Earth days'}`
+  // Ay'dan Dünya'nın evresi, Ay'ın Dünya'dan evresinin tersidir
+  const earthLit = 1 - moon.illum
 
   const locate = () => {
     setGeoError(false)
@@ -68,8 +90,26 @@ export function SkyPanel() {
 
   return (
     <nav className="panel bodies sky-panel" aria-label={t('modeSky')}>
+      <div className="sky-worlds" role="radiogroup" aria-label={lang === 'tr' ? 'Dünya' : 'World'}>
+        {WORLDS.map((w) => (
+          <button key={w.id} role="radio" aria-checked={site.world === w.id} className={site.world === w.id ? 'on' : ''} onClick={() => setSkyWorld(w.id)}>
+            <span aria-hidden>{w.icon}</span> {w.name[lang]}
+          </button>
+        ))}
+      </div>
       <h4>{t('skyPlace')}</h4>
-      <div className="sky-place">
+      {!onEarth && (
+        <div className="sky-place">
+          <select
+            value={world.places.some((p) => p.id === worldPlace[site.world]) ? worldPlace[site.world] : world.places[0].id}
+            onChange={(e) => setSkyWorld(site.world, e.target.value)}
+            aria-label={t('skyPlace')}
+          >
+            {world.places.map((p) => <option key={p.id} value={p.id}>{p.name[lang]}</option>)}
+          </select>
+        </div>
+      )}
+      {onEarth && <div className="sky-place">
         <select
           value={observer.place in PLACE_MAP ? observer.place : 'here'}
           onChange={(e) => {
@@ -86,17 +126,18 @@ export function SkyPanel() {
         {'geolocation' in navigator && (
           <button onClick={locate} title={t('skyLocate')}>⌖</button>
         )}
-      </div>
+      </div>}
       <small className="sky-coords">{latLon}</small>
       {geoError && <small className="sky-coords err">{t('skyGeoError')}</small>}
 
-      <div className="sky-tabs" role="tablist">
+      {!onEarth && <p className="sky-world-note">{world.note[lang]}</p>}
+      {onEarth && <div className="sky-tabs" role="tablist">
         {(['now', 'sats', 'events'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
             {t(k === 'now' ? 'skyTabNow' : k === 'sats' ? 'skyTabSats' : 'skyTabEvents')}
           </button>
         ))}
-      </div>
+      </div>}
       {tab === 'sats' && <SkyPasses />}
       {tab === 'events' && <SkyEvents />}
       {tab === 'now' && <>
@@ -106,12 +147,24 @@ export function SkyPanel() {
         <span>
           {t('sun')} {sunAlt >= 0 ? '↑' : '↓'} {fmt(Math.abs(sunAlt))}°
         </span>
-        <span>
-          {moonName(moon.illum, moon.waxing, lang)} · %{fmt(moon.illum * 100)}
-        </span>
+        {site.world === 'earth' && (
+          <span>
+            {moonName(moon.illum, moon.waxing, lang)} · %{fmt(moon.illum * 100)}
+          </span>
+        )}
+        {site.world === 'moon' && (
+          <span>
+            {lang === 'tr' ? 'Dünya' : 'Earth'} · %{fmt(earthLit * 100)} {lang === 'tr' ? 'aydınlık' : 'lit'}
+          </span>
+        )}
+        {!onEarth && (
+          <span>
+            {lang === 'tr' ? 'Bir gün' : 'One day'}: {dayLen}
+          </span>
+        )}
       </div>
 
-      <LightPollution />
+      {onEarth && <LightPollution />}
 
       <h4>{t('skyBodies')}</h4>
       {rows.map((r) => {
@@ -154,7 +207,7 @@ export function SkyInfo() {
 
   const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
   const fmt = (n: number, d = 0) => n.toLocaleString(loc, { maximumFractionDigits: d })
-  const f = horizonFrame(observer.lat, observer.lon, clock.jd)
+  const f = siteFrame(clock.jd)
   const pos = altAz(poleToScene(o.ra, o.dec), f)
   const dist =
     o.distLy >= 1e6
@@ -222,7 +275,7 @@ function LightPollution() {
   }, [])
   let count = 0
   if (cat) {
-    const up = horizonFrame(observer.lat, observer.lon, clock.jd).up
+    const up = siteFrame(clock.jd).up
     for (let i = 1; i < cat.stars.length; i++) {
       if (cat.stars[i].mag > b.nelm) continue
       if (cat.dir[i * 3] * up.x + cat.dir[i * 3 + 1] * up.y + cat.dir[i * 3 + 2] * up.z > 0.035) count++

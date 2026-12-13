@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import type { Lang } from './data/bodies'
+import type { L, Lang } from './data/bodies'
+import { worldFrame, type SkyWorld } from './lib/sky'
+import { WORLD_MAP } from './data/worlds'
 import { dateToJD } from './lib/orbit'
 import type { Object3D } from 'three'
 
@@ -40,6 +42,20 @@ export interface Observer {
   lon: number
 }
 
+/** Gökyüzü görünümünde gözlemcinin bulunduğu dünya ve yer */
+export function skySite(s: Pick<State, 'skyWorld' | 'worldPlace' | 'observer'>): { world: SkyWorld; lat: number; lon: number; name?: L } {
+  if (s.skyWorld === 'earth') return { world: 'earth', lat: s.observer.lat, lon: s.observer.lon }
+  const w = WORLD_MAP[s.skyWorld]
+  const p = w.places.find((x) => x.id === s.worldPlace[s.skyWorld]) ?? w.places[0]
+  return { world: s.skyWorld, lat: p.lat, lon: p.lon, name: p.name }
+}
+
+/** Gökyüzü görünümündeki gözlemcinin ufuk çerçevesi (hangi dünyadaysa) */
+export function siteFrame(jd: number) {
+  const s = skySite(useStore.getState())
+  return worldFrame(s.world, s.lat, s.lon, jd)
+}
+
 const savedObserver = (): Observer => {
   try {
     const o = JSON.parse(localStorage.getItem('observer') ?? '')
@@ -64,6 +80,10 @@ interface State {
   /** Gökyüzü görünümünde gözlemcinin yeri */
   observer: Observer
   setObserver: (o: Observer) => void
+  /** Gökyüzüne bakılan dünya ve oradaki hazır yer (Dünya'da `observer` kullanılır) */
+  skyWorld: SkyWorld
+  worldPlace: Record<string, string>
+  setSkyWorld: (w: SkyWorld, place?: string) => void
   /** Gökyüzü görünümünde seçili derin uzay nesnesi (Messier kimliği) */
   skySelected: string | null
   selectSky: (id: string | null) => void
@@ -200,6 +220,24 @@ export const useStore = create<State>((set) => ({
     skyLook.target = { az: observer.lat < 0 ? 0 : 180, alt: 25 }
     set({ observer })
   },
+  skyWorld: (localStorage.getItem('skyWorld') as SkyWorld) in WORLD_MAP ? (localStorage.getItem('skyWorld') as SkyWorld) : 'earth',
+  worldPlace: (() => {
+    try {
+      return JSON.parse(localStorage.getItem('worldPlace') ?? '{}')
+    } catch {
+      return {}
+    }
+  })(),
+  setSkyWorld: (skyWorld, place) =>
+    set((s) => {
+      const worldPlace = place ? { ...s.worldPlace, [skyWorld]: place } : s.worldPlace
+      localStorage.setItem('skyWorld', skyWorld)
+      localStorage.setItem('worldPlace', JSON.stringify(worldPlace))
+      const lat = skySite({ ...s, skyWorld, worldPlace }).lat
+      skyLook.target = { az: lat < 0 ? 0 : 180, alt: 25 }
+      // Başka dünyada Dünya'ya özgü seçimler (uydu geçişi, meteor, kuyruklu yıldız) kapanır
+      return { skyWorld, worldPlace, ...(skyWorld !== 'earth' ? { skyPass: null, skyMeteor: null, skyComet: null, skyAR: false } : {}) }
+    }),
   selectedStar: null,
   selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),
   selectedGalaxy: null,

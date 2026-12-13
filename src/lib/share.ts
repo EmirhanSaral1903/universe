@@ -1,4 +1,5 @@
 import { PLACE_MAP } from '../data/places'
+import { WORLD_MAP } from '../data/worlds'
 import { MESSIER_MAP } from '../data/messier'
 import { clock, skyLook, useStore } from '../store'
 import { dateToJD, jdToDate } from './orbit'
@@ -13,13 +14,14 @@ export function buildShareUrl() {
   const st = useStore.getState()
   const url = new URL(location.href)
   const p = url.searchParams
-  for (const k of ['t', 'll', 'pl', 'look']) p.delete(k)
+  for (const k of ['t', 'll', 'pl', 'look', 'w']) p.delete(k)
   if (Math.abs(clock.jd - dateToJD(new Date())) > TIME_TOLERANCE) {
     p.set('t', jdToDate(clock.jd).toISOString().slice(0, 16) + 'Z')
   }
   if (st.mode === 'sky' && !st.tour) {
     const o = st.observer
-    if (o.place in PLACE_MAP) p.set('pl', o.place)
+    if (st.skyWorld !== 'earth') p.set('w', `${st.skyWorld}:${st.worldPlace[st.skyWorld] ?? WORLD_MAP[st.skyWorld].places[0].id}`)
+    else if (o.place in PLACE_MAP) p.set('pl', o.place)
     else p.set('ll', `${o.lat.toFixed(2)},${o.lon.toFixed(2)}`)
     p.set('look', [skyLook.az, skyLook.alt, skyLook.fov].map((x) => x.toFixed(1)).join(','))
     if (st.skySelected) p.set('o', st.skySelected)
@@ -43,6 +45,12 @@ export function applyShareParams(p: URLSearchParams) {
   // Paylaşılan yer, kullanıcının kayıtlı konumunun üzerine yazılmasın diye kaydedilmeden uygulanır
   const pl = p.get('pl')
   const ll = p.get('ll')?.split(',').map(Number)
+  const [w, wp] = (p.get('w') ?? '').split(':')
+  if (w in WORLD_MAP && w !== 'earth') {
+    const world = WORLD_MAP[w as keyof typeof WORLD_MAP]
+    const place = world.places.some((x) => x.id === wp) ? wp : world.places[0].id
+    useStore.setState({ skyWorld: world.id, worldPlace: { ...st.worldPlace, [world.id]: place } })
+  } else if (pl || ll) useStore.setState({ skyWorld: 'earth' })
   if (pl && PLACE_MAP[pl]) useStore.setState({ observer: { place: pl, lat: PLACE_MAP[pl].lat, lon: PLACE_MAP[pl].lon } })
   else if (ll && ll.length === 2 && ll.every(Number.isFinite) && Math.abs(ll[0]) <= 90) {
     useStore.setState({ observer: { place: 'shared', lat: ll[0], lon: ((ll[1] + 540) % 360) - 180 } })

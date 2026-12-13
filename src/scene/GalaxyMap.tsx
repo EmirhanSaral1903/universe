@@ -8,11 +8,11 @@ import {
 } from '../data/galaxy'
 import { GAL } from '../lib/galactic'
 import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, DETAIL, cloud, gauss, push, type Cloud } from './galaxyModels'
-import { clock, skyLook, useStore } from '../store'
+import { clock, skyLook, siteFrame, useStore } from '../store'
 import { Html } from '../vendor/drei-html'
 import { KIND_COLOR, MESSIER } from '../data/messier'
 import { poleToScene } from '../lib/orbit'
-import { altAz, horizonFrame } from '../lib/sky'
+import { altAz } from '../lib/sky'
 
 // ---------------------------------------------------------------------------------------------
 // Parçacık shader'ı: dünya biriminde boyutlu, perspektifle küçülen yumuşak noktalar.
@@ -506,7 +506,7 @@ function MessierLayer() {
     const s = useStore.getState()
     s.setMode('sky')
     useStore.getState().selectSky(id)
-    const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
+    const f = siteFrame(clock.jd)
     const p = altAz(poleToScene(ra, dec), f)
     skyLook.follow = null, skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
   }

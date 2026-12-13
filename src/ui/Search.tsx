@@ -5,14 +5,14 @@ import { SMALL_BODIES } from '../data/smallBodies'
 import { FEATURED_SATS } from '../data/satellites'
 import { KIND_NAME, MESSIER } from '../data/messier'
 import { poleToScene } from '../lib/orbit'
-import { altAz, horizonFrame } from '../lib/sky'
+import { altAz } from '../lib/sky'
 import { SPACECRAFT } from '../data/spacecraft'
 import { GALAXY_OBJECTS } from '../data/galaxy'
 import { genitive } from '../data/constellations'
 import { LY_PER_PC, designations, shortDesignation, starName, useCatalog, type Catalog } from '../data/stars'
 import { useT } from '../i18n'
 import { planetKindName } from './Exoplanets'
-import { clock, skyLook, useStore, type Mode } from '../store'
+import { clock, siteFrame, skyLook, useStore, type Mode } from '../store'
 
 interface Hit {
   key: string
@@ -144,7 +144,7 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
         const s = useStore.getState()
         if (!s.showDeepSky) s.toggleDeepSky()
         s.selectSky(o.id)
-        const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
+        const f = siteFrame(clock.jd)
         const p = altAz(poleToScene(o.ra, o.dec), f)
         skyLook.follow = null, skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
       },

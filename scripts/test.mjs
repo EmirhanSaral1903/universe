@@ -34,6 +34,60 @@ describe('gökyüzü geometrisi', () => {
   })
 })
 
+describe('başka dünyalardan gökyüzü', () => {
+  const sunAlt = (S, world, lat, lon, jd) => {
+    const f = S.worldFrame(world, lat, lon, jd)
+    const o = S.observerAU(world, f, jd)
+    const d = o.clone().negate().normalize()
+    return S.altAz(d, f)
+  }
+  test('Mars güneş günü ~24 sa 40 dk; Güneş doğudan doğar', async () => {
+    const S = await load('/src/lib/sky.ts')
+    // Güneş'in en yüksek noktalarını bul (dakika adımlı)
+    const jd0 = 2461387.5
+    const peaks = []
+    let prev = sunAlt(S, 'mars', 0, 0, jd0).alt, rising = false
+    for (let k = 1; k < 3 * 1480; k++) {
+      const jd = jd0 + k / 1440
+      const a = sunAlt(S, 'mars', 0, 0, jd).alt
+      if (rising && a < prev) peaks.push(jd - 1 / 1440)
+      rising = a > prev
+      prev = a
+    }
+    assert.ok(peaks.length >= 2, 'tepe sayısı')
+    const h = (peaks[1] - peaks[0]) * 24
+    assert.ok(Math.abs(h - 24.66) < 0.05, `güneş günü ${h} sa`)
+    // Ekvatorda doğarken azimut ~ doğu (Mars eksen eğikliği 25° → ±25°)
+    for (let k = 1; k < 1480; k++) {
+      const jd = jd0 + k / 1440
+      const a = sunAlt(S, 'mars', 0, 0, jd)
+      if (a.alt > 0 && sunAlt(S, 'mars', 0, 0, jd - 1 / 1440).alt <= 0) {
+        assert.ok(Math.abs(a.az - 90) < 27, `doğuş azimutu ${a.az}`)
+        break
+      }
+    }
+  })
+
+  test('Ay: yakın yüzde Dünya hep gökte, uzak yüzde hiç görünmez', async () => {
+    const S = await load('/src/lib/sky.ts')
+    const dir = (lat, lon, jd) => {
+      const f = S.worldFrame('moon', lat, lon, jd)
+      const o = S.observerAU('moon', f, jd)
+      const v = o.clone()
+      S.worldDirection('earth', jd, o, v)
+      return S.altAz(v, f).alt
+    }
+    for (let k = 0; k < 30; k++) {
+      const jd = 2461387.5 + k
+      // Apollo 11 (0,67° K, 23,47° D): Dünya ~66° yükseklikte (librasyonla ±8°)
+      const a = dir(0.67, 23.47, jd)
+      assert.ok(a > 55 && a < 78, `Apollo 11'den Dünya ${a}`)
+      // Chang'e 4 (45,4° G, 177,6° D)
+      assert.ok(dir(-45.44, 177.6, jd) < -20, 'uzak yüz')
+    }
+  })
+})
+
 describe('tutulmalar', () => {
   test('2026–2030 arası tutulmalar bilinen listeyle örtüşür', async () => {
     const E = await load('/src/lib/eclipses.ts')
