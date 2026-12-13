@@ -13,6 +13,8 @@ import { ConstellationLines, MilkyWay } from './Starfield'
 import { FEATURED_MAP, loadSatellites, type SatCatalog } from '../data/satellites'
 import { passTrack, satSkyState } from '../lib/passes'
 import { lunarShade, solarObscuration } from '../lib/eclipses'
+import { SHOWER_MAP } from '../data/meteors'
+import { solarLongitude } from '../lib/events'
 import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 
@@ -712,6 +714,114 @@ function SkySatellites() {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Meteor yağmuru: radyant işareti ve radyanttan dağılan kayan yıldızlar
+// ---------------------------------------------------------------------------
+
+const MAX_METEORS = 16
+const SEG = 8
+
+function MeteorShowerView() {
+  const id = useStore((s) => s.skyMeteor)
+  const lang = useStore((s) => s.lang)
+  const shower = id ? SHOWER_MAP[id] : null
+  const radiant = useMemo(() => (shower ? poleToScene(shower.ra, shower.dec) : null), [shower])
+  const marker = useRef<THREE.Group>(null!)
+  const label = useRef<HTMLDivElement>(null)
+  // Her meteor: başlangıç yönü, ilerleme yönü, yaşı ve süresi
+  const meteors = useMemo(
+    () => Array.from({ length: MAX_METEORS }, () => ({ start: new THREE.Vector3(), axis: new THREE.Vector3(), age: 1, life: 1, len: 0.1, bright: 1 })),
+    [],
+  )
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_METEORS * SEG * 2 * 3), 3))
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_METEORS * SEG * 2 * 3), 3))
+    const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    const l = new THREE.LineSegments(g, m)
+    l.frustumCulled = false
+    l.renderOrder = 7
+    return l
+  }, [])
+  const activity = useRef({ jd: -1, value: 0 })
+  const q = useMemo(() => new THREE.Quaternion(), [])
+  const p = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame((_, dt) => {
+    line.visible = !!shower
+    if (!shower || !radiant) return
+    marker.current.position.copy(radiant).multiplyScalar(BODY_R * 0.9)
+    const radUp = radiant.dot(skyNow.frame.up)
+    if (label.current) label.current.style.opacity = radUp > 0 ? '1' : '0'
+    // Etkinlik: dorukta 1, etkinlik sınırlarına doğru azalır (Güneş boylamına göre)
+    if (Math.abs(clock.jd - activity.current.jd) > 0.05) {
+      const lam = solarLongitude(clock.jd)
+      const d = (x: number) => ((x - lam + 540) % 360) - 180
+      const toPeak = d(shower.peak)
+      const inside = d(shower.from) <= 0 && d(shower.to) >= 0
+      const width = toPeak > 0 ? -d(shower.from) + toPeak : d(shower.to) - toPeak
+      activity.current = { jd: clock.jd, value: inside ? Math.exp(-3 * Math.abs(toPeak) / Math.max(width, 1)) : 0 }
+    }
+    const dark = 1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.2, -0.05)
+    // Görsel sıklık: dorukta, radyant yüksekteyken saniyede ~1,5 meteor (gerçeğinden sık)
+    const rate = 1.5 * activity.current.value * Math.max(0, radUp) * dark * Math.min(1, shower.zhr / 50 + 0.3)
+    const pos = line.geometry.getAttribute('position') as THREE.BufferAttribute
+    const col = line.geometry.getAttribute('color') as THREE.BufferAttribute
+    const step = Math.min(dt, 0.1)
+    meteors.forEach((m, k) => {
+      m.age += step / m.life
+      if (m.age >= 1 && Math.random() < rate * step / MAX_METEORS * 1.2) {
+        // Radyanttan 10–70° uzakta, rastgele yönde başlayan bir iz
+        const tilt = (10 + Math.random() * 60) * THREE.MathUtils.DEG2RAD
+        m.axis.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).cross(radiant).normalize()
+        q.setFromAxisAngle(m.axis, tilt)
+        m.start.copy(radiant).applyQuaternion(q)
+        m.age = 0
+        m.life = 0.35 + Math.random() * 0.6 * (40 / shower.speed)
+        m.len = (4 + Math.random() * 12) * THREE.MathUtils.DEG2RAD
+        m.bright = 0.4 + Math.random() * 1.6
+      }
+      for (let j = 0; j < SEG; j++) {
+        const i = (k * SEG + j) * 2
+        if (m.age >= 1) {
+          pos.setXYZ(i, 0, 0, 0)
+          pos.setXYZ(i + 1, 0, 0, 0)
+          continue
+        }
+        // Baş, ömür boyunca iz boyunca ilerler; kuyruk arkasından sönerek gelir
+        const head = m.len * Math.min(1, m.age * 1.3)
+        const tail = Math.max(0, head - m.len * 0.6)
+        const fade = 1 - THREE.MathUtils.smoothstep(m.age, 0.6, 1)
+        for (let e = 0; e < 2; e++) {
+          const f = (j + e) / SEG
+          const ang = tail + (head - tail) * f
+          q.setFromAxisAngle(m.axis, ang)
+          p.copy(m.start).applyQuaternion(q)
+          const above = p.dot(skyNow.frame.up) > 0.01
+          p.multiplyScalar(BODY_R * 0.86)
+          pos.setXYZ(i + e, p.x, p.y, p.z)
+          const b = above ? f * f * fade * m.bright : 0
+          col.setXYZ(i + e, b, b * 0.97, b * 0.9)
+        }
+      }
+    })
+    pos.needsUpdate = true
+    col.needsUpdate = true
+  })
+
+  if (!shower) return null
+  return (
+    <>
+      <primitive object={line} />
+      <group ref={marker}>
+        <Html zIndexRange={[13, 0]} style={{ pointerEvents: 'none' }}>
+          <div ref={label} className="sky-radiant-label">✶ {shower.name[lang]}</div>
+        </Html>
+      </group>
+    </>
+  )
+}
+
 function NightOnly({ children }: { children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null!)
   useFrame(() => void (g.current.visible = skyNow.sunSin < -0.15 || skyNow.light < 0.1))
@@ -742,6 +852,7 @@ export function SkyView() {
       <Planets />
       <DeepSky />
       <SkySatellites />
+      <MeteorShowerView />
       <Ground />
       <Cardinals />
     </>

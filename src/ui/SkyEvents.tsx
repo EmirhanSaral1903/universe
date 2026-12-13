@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { BODY_MAP } from '../data/bodies'
 import { findEclipses, type Eclipse } from '../lib/eclipses'
+import { bestViewing, planetEvents, upcomingShowers, type PlanetEvent, type ShowerEvent } from '../lib/events'
 import { jdToDate } from '../lib/orbit'
 import { compass } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
@@ -18,8 +20,165 @@ function eclipseName(e: Eclipse, tr: boolean) {
   return `${k} ${sun ? (tr ? 'Güneş tutulması' : 'solar eclipse') : tr ? 'Ay tutulması' : 'lunar eclipse'}`
 }
 
-/** Takvim sekmesi: tutulmalar (meteor yağmurları ve gök olayları ayrı bölümlerde) */
+type Section = 'planets' | 'meteors' | 'eclipses'
+
+/** Takvim sekmesi: gezegen olayları, meteor yağmurları ve tutulmalar */
 export function SkyEvents() {
+  const lang = useStore((s) => s.lang)
+  const tr = lang === 'tr'
+  const [section, setSection] = useState<Section>('planets')
+  const names: Record<Section, string> = {
+    planets: tr ? 'Gezegenler' : 'Planets',
+    meteors: tr ? 'Meteorlar' : 'Meteors',
+    eclipses: tr ? 'Tutulmalar' : 'Eclipses',
+  }
+  return (
+    <>
+      <div className="sky-tabs small" role="tablist">
+        {(Object.keys(names) as Section[]).map((k) => (
+          <button key={k} role="tab" aria-selected={section === k} className={section === k ? 'on' : ''} onClick={() => setSection(k)}>
+            {names[k]}
+          </button>
+        ))}
+      </div>
+      {section === 'planets' && <PlanetEvents />}
+      {section === 'meteors' && <Meteors />}
+      {section === 'eclipses' && <Eclipses />}
+    </>
+  )
+}
+
+const useFormat = () => {
+  const lang = useStore((s) => s.lang)
+  const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
+  return {
+    lang,
+    tr: lang === 'tr',
+    date: (jd: number) => jdToDate(jd).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }),
+    dayTime: (jd: number) =>
+      jdToDate(jd).toLocaleString(loc, { day: 'numeric', month: 'short', weekday: 'short', hour: '2-digit', minute: '2-digit' }),
+    time: (jd: number) => jdToDate(jd).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }),
+    fmt: (n: number, d = 0) => n.toLocaleString(loc, { maximumFractionDigits: d, minimumFractionDigits: d }),
+  }
+}
+
+/** Saati ayarla ve gerçek zamanda oynat */
+function setTime(jd: number, speed = 0) {
+  const st = useStore.getState()
+  clock.jd = jd
+  st.setSpeed(speed)
+  if (st.paused) st.togglePause()
+  if (st.reverse) st.toggleReverse()
+}
+
+function PlanetEvents() {
+  const { lang, tr, date, dayTime, fmt } = useFormat()
+  const observer = useStore((s) => s.observer)
+  const [from] = useState(() => Math.floor(clock.jd))
+  const events = useMemo(() => planetEvents(from), [from])
+  const name = (id: string) => BODY_MAP[id].name[lang]
+  const title = (e: PlanetEvent) => {
+    switch (e.kind) {
+      case 'opposition': return tr ? `${name(e.a)} karşı konumda` : `${name(e.a)} at opposition`
+      case 'elongE': return tr ? `${name(e.a)} akşam gökyüzünde en uzakta` : `${name(e.a)} at greatest evening elongation`
+      case 'elongW': return tr ? `${name(e.a)} sabah gökyüzünde en uzakta` : `${name(e.a)} at greatest morning elongation`
+      case 'conjunction': return tr ? `${name(e.a)} ile ${name(e.b!)} yakınlaşıyor` : `${name(e.a)} meets ${name(e.b!)}`
+    }
+  }
+  const sub = (e: PlanetEvent, best: ReturnType<typeof bestViewing>) => {
+    const v =
+      e.kind === 'opposition'
+        ? tr ? `Bütün gece görünür, en parlak hâlinde · Dünya’ya ${fmt(e.value)} milyon km` : `Up all night at its brightest · ${fmt(e.value)} million km from Earth`
+        : e.kind === 'conjunction'
+          ? tr ? `Aralarında ${fmt(e.value, 1)}° (dolunay ≈ 0,5°)` : `${fmt(e.value, 1)}° apart (full Moon ≈ 0.5°)`
+          : tr ? `Güneş’ten ${fmt(e.value)}° uzakta` : `${fmt(e.value)}° from the Sun`
+    const w = best.alt > 3 ? `${tr ? 'En iyi' : 'Best'}: ${dayTime(best.jd)} · ${fmt(best.alt)}° ${compass(best.az, lang)}` : tr ? 'Buradan alçakta, görmek zor' : 'Low from here, hard to see'
+    return `${v} · ${w}`
+  }
+  return (
+    <div className="sky-passes">
+      {events.map((e) => {
+        const best = bestViewing(e.a, e.jd, observer.lat, observer.lon)
+        return (
+          <button
+            key={e.kind + e.a + (e.b ?? '') + e.jd}
+            className={`sky-pass${best.alt > 3 ? '' : ' dim'}${e.kind === 'opposition' || e.kind === 'conjunction' ? ' big' : ''}`}
+            onClick={() => {
+              setTime(best.alt > 3 ? best.jd : e.jd)
+              skyLook.follow = null
+              skyLook.target = { az: best.az, alt: Math.max(best.alt, 8) }
+              skyLook.fov = e.kind === 'conjunction' ? 10 : 40
+            }}
+          >
+            <span className="when"><b>{date(e.jd)}</b></span>
+            <span className="name">{title(e)}</span>
+            <span className="path">{sub(e, best)}</span>
+          </button>
+        )
+      })}
+      <p className="sky-note">
+        {tr ? 'Önümüzdeki bir yılın olayları; saatler bu cihazın saat dilimindedir.' : 'Events in the coming year; times in this device’s time zone.'}
+      </p>
+    </div>
+  )
+}
+
+function Meteors() {
+  const { lang, tr, date, dayTime, fmt } = useFormat()
+  const observer = useStore((s) => s.observer)
+  const active = useStore((s) => s.skyMeteor)
+  const setActive = useStore((s) => s.setSkyMeteor)
+  const [from] = useState(() => Math.floor(clock.jd))
+  const showers = useMemo(() => upcomingShowers(from, observer.lat, observer.lon), [from, observer.lat, observer.lon])
+  const moonText = (x: ShowerEvent) =>
+    x.moonIllum < 0.3 ? (tr ? 'Ay ışığı az' : 'little moonlight') : x.moonIllum < 0.7 ? (tr ? 'Ay ışığı orta' : 'some moonlight') : tr ? 'Ay ışığı güçlü' : 'bright moonlight'
+  return (
+    <div className="sky-passes">
+      {showers.map((x) => {
+        const on = active === x.shower.id
+        return (
+          <button
+            key={x.shower.id}
+            className={`sky-pass${on ? ' on' : ''}${x.rate >= 20 ? ' big' : ''}${x.bestAlt > 0 ? '' : ' dim'}`}
+            onClick={() => {
+              if (x.bestAlt > 0) setTime(x.best)
+              else setTime(x.peak)
+              setActive(x.shower.id)
+              skyLook.follow = null
+              skyLook.target = { az: x.bestAz, alt: Math.min(Math.max(x.bestAlt * 0.7, 20), 60) }
+              skyLook.fov = 100
+            }}
+          >
+            <span className="when"><b>{date(x.peak)}</b> {x.shower.name[lang]}</span>
+            <span className="name">
+              {tr ? `Saatte ~${fmt(x.rate)} meteor` : `~${fmt(x.rate)} meteors/hour`}
+              <em> · ZHR {x.shower.zhr} · {moonText(x)}</em>
+            </span>
+            <span className="path">
+              {x.bestAlt > 0
+                ? `${tr ? 'En iyi' : 'Best'}: ${dayTime(x.best)} · ${tr ? 'radyant' : 'radiant'} ${fmt(x.bestAlt)}° ${compass(x.bestAz, lang)}`
+                : tr ? 'Radyant buradan görünmüyor' : 'Radiant not visible from here'}
+              {' · '}
+              {x.shower.parent[lang]}
+            </span>
+          </button>
+        )
+      })}
+      {active && (
+        <button className="sky-pass clear" onClick={() => setActive(null)}>
+          {tr ? 'Meteor canlandırmasını kapat' : 'Stop meteor animation'}
+        </button>
+      )}
+      <p className="sky-note">
+        {tr
+          ? 'Tahmini sayı radyant yüksekliğine ve Ay ışığına göre düzeltilmiştir; şehir ışıkları sayıyı çok düşürür. Gökyüzündeki canlandırmada meteorlar gerçekte olduğundan sık gösterilir.'
+          : 'Estimated rates account for radiant height and moonlight; city lights reduce them a lot. The sky animation shows meteors more often than in reality.'}
+      </p>
+    </div>
+  )
+}
+
+function Eclipses() {
   const lang = useStore((s) => s.lang)
   const tr = lang === 'tr'
   const observer = useStore((s) => s.observer)

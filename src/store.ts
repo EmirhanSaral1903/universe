@@ -69,6 +69,9 @@ interface State {
   toggleDeepSky: () => void
   /** Gökyüzü görünümünde izi çizilecek uydu geçişi */
   skyPass: SkyPassSel | null
+  /** Gökyüzünde canlandırılan meteor yağmuru */
+  skyMeteor: string | null
+  setSkyMeteor: (id: string | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
   compareOpen: boolean
   toggleCompare: () => void
@@ -148,6 +151,8 @@ export const useStore = create<State>((set) => ({
   showDeepSky: true,
   toggleDeepSky: () => set((s) => ({ showDeepSky: !s.showDeepSky })),
   skyPass: null,
+  skyMeteor: null,
+  setSkyMeteor: (skyMeteor) => set({ skyMeteor }),
   setSkyPass: (skyPass) => set({ skyPass }),
   compareOpen: false,
   toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
