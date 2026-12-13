@@ -1,4 +1,4 @@
-// Uzay araçlarının yörüngelerini JPL Horizons'tan indirir → public/data/spacecraft.json
+// Uzay araçlarının yörüngelerini JPL Horizons'tan indirir → public/data/spacecraft.bin (biçim: spacecraft-pack.mjs)
 //
 // Her araç için Güneş merkezli (JWST için Dünya merkezli), ekliptik J2000 konum örnekleri.
 // Örnekleme aralığı aracın hızına göre seçilir; uygulama örnekler arasında doğrusal ara değer bulur,
@@ -6,6 +6,7 @@
 //
 // Kullanım: node scripts/fetch-spacecraft.mjs
 
+import { packSpacecraft } from './spacecraft-pack.mjs'
 import { writeFileSync } from 'node:fs'
 
 const API = 'https://ssd.jpl.nasa.gov/api/horizons.api'
@@ -67,5 +68,6 @@ for (const [id, c] of Object.entries(CRAFT)) {
   }
   out[id] = { center: c.center === '500@10' ? 'sun' : 'earth', unit: c.center === '500@10' ? 'au' : 'km', after: c.after, segments }
 }
-writeFileSync('public/data/spacecraft.json', JSON.stringify(out))
-console.log('public/data/spacecraft.json yazıldı')
+const buf = packSpacecraft(out)
+writeFileSync('public/data/spacecraft.bin', buf)
+console.log(`public/data/spacecraft.bin yazıldı (${(buf.length / 1024).toFixed(0)} KB)`)

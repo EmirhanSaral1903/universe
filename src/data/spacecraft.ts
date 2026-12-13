@@ -408,12 +408,60 @@ interface Track {
   segments: [number, number, number[]][]
 }
 
+/**
+ * spacecraft.bin çözücü (biçim: scripts/spacecraft-pack.mjs): JSON üstbilgi + her eksende
+ * ikinci farkları zigzag-varint olarak tutan tamsayı akışı. AU değerleri 10⁵ ile ölçeklenmiştir.
+ */
+export function unpackSpacecraft(buf: ArrayBuffer): Record<string, Track> {
+  const view = new DataView(buf)
+  const magic = String.fromCharCode(...new Uint8Array(buf, 0, 4))
+  if (magic !== 'SCB1') throw new Error('spacecraft.bin: bilinmeyen biçim')
+  const hLen = view.getUint32(4, true)
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hLen))) as Record<
+    string,
+    Omit<Track, 'segments'> & { segments: [number, number, number][] }
+  >
+  const bytes = new Uint8Array(buf, 8 + hLen)
+  let pos = 0
+  const varint = () => {
+    let z = 0, mul = 1, b: number
+    do {
+      b = bytes[pos++]
+      z += (b & 127) * mul
+      mul *= 128
+    } while (b & 128)
+    return z % 2 ? -(z + 1) / 2 : z / 2
+  }
+  const out: Record<string, Track> = {}
+  for (const [id, h] of Object.entries(head)) {
+    const inv = h.unit === 'au' ? 1e-5 : 1
+    const segments: Track['segments'] = h.segments.map(([jd0, dt, n]) => {
+      const p = new Array<number>(n * 3)
+      for (let k = 0; k < 3; k++) {
+        let a = 0, b = 0
+        for (let i = 0; i < n; i++) {
+          const q = varint() + (i === 0 ? 0 : i === 1 ? a : 2 * a - b)
+          p[i * 3 + k] = q * inv
+          b = a
+          a = q
+        }
+      }
+      return [jd0, dt, p]
+    })
+    out[id] = { center: h.center, unit: h.unit, after: h.after, segments }
+  }
+  return out
+}
+
 let tracks: Record<string, Track> | null = null
 let promise: Promise<Record<string, Track>> | null = null
 export function loadSpacecraft() {
-  promise ??= fetch(`${import.meta.env.BASE_URL}data/spacecraft.json`)
-    .then((r) => r.json())
-    .then((t) => (tracks = t))
+  promise ??= fetch(`${import.meta.env.BASE_URL}data/spacecraft.bin`)
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status))
+      return r.arrayBuffer()
+    })
+    .then((b) => (tracks = unpackSpacecraft(b)))
   return promise
 }
 export const spacecraftReady = () => tracks != null

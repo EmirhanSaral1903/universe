@@ -17,7 +17,7 @@ Her ikisi de `scripts/build-stars.mjs` ile üretilir.
   VizieR J/ApJS/199/26. `scripts/build-galaxies.mjs` ile üretilir: konumlar Hubble yasasıyla (H0 = 70 km/s/Mpc),
   yakın galaksilerde ölçülmüş uzaklıklarla.
 
-- `spacecraft.json` — [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA/JPL) uzay aracı efemerisleri.
+- `spacecraft.bin` — [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA/JPL) uzay aracı efemerisleri.
   `scripts/fetch-spacecraft.mjs` ile üretilir.
 
 - `comets.json`: JPL Small-Body Database (SBDB) yörünge elemanları ve toplam parlaklık parametreleri; `scripts/fetch-comets.mjs` ile üretilir. Ünlü kuyruklu yıldızların parlaklığı gözlenen en yüksek değere göre ayarlanır.

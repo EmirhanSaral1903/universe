@@ -122,6 +122,33 @@ describe('öz hareket', () => {
   })
 })
 
+describe('uzay aracı verisi', () => {
+  test('spacecraft.bin çözülünce paketleyicinin girdisini birebir verir', async () => {
+    const fs = await import('node:fs')
+    const { packSpacecraft } = await import('./spacecraft-pack.mjs')
+    const SC = await load('/src/data/spacecraft.ts')
+    // Örnek veri: AU ve km izleri, birden çok parça
+    const tracks = {
+      a: { center: 'sun', unit: 'au', after: 'linear', segments: [[2450000.5, 5, [1.23456, -0.5, 0.00001, 1.3, -0.49, 0.00002, 1.4, -0.47, 0]], [2450100.5, 1, [9.99999, -40, 3, 10, -40.00001, 3.00001]]] },
+      b: { center: 'earth', unit: 'km', after: 'hide', segments: [[2459000.5, 2, [30766, 118377, -53609, 7357, 361025, -156419]]] },
+    }
+    const buf = packSpacecraft(tracks)
+    const back = SC.unpackSpacecraft(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length))
+    for (const [id, t] of Object.entries(tracks)) {
+      assert.equal(back[id].after, t.after)
+      t.segments.forEach(([jd0, dt, p], s) => {
+        assert.equal(back[id].segments[s][0], jd0)
+        assert.equal(back[id].segments[s][1], dt)
+        p.forEach((v, i) => assert.ok(Math.abs(back[id].segments[s][2][i] - v) < 1e-9, `${id} ${s} ${i}`))
+      })
+    }
+    // Gerçek dosya da çözülebilmeli
+    const real = fs.readFileSync('public/data/spacecraft.bin')
+    const sc = SC.unpackSpacecraft(real.buffer.slice(real.byteOffset, real.byteOffset + real.length))
+    assert.ok(Object.keys(sc).length >= 16)
+  })
+})
+
 describe('tutulmalar', () => {
   test('2026–2030 arası tutulmalar bilinen listeyle örtüşür', async () => {
     const E = await load('/src/lib/eclipses.ts')
