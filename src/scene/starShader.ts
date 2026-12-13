@@ -13,6 +13,7 @@ const common = /* glsl */ `
   varying vec3 vColor;
   uniform float uPixelRatio;
   uniform float uScale;
+  uniform float uLimit;
 
   void starFromMag(float m) {
     float bright = pow(10.0, -0.26 * (m - 2.2));
@@ -26,6 +27,8 @@ export const skyVertex = /* glsl */ `
   attribute float mag;
   void main() {
     starFromMag(mag);
+    // Işık kirliliği: görülebilen en sönük yıldızdan (uLimit) sönükler kaybolur
+    vColor *= smoothstep(uLimit + 0.6, uLimit - 0.4, mag);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     #include <logdepthbuf_vertex>
   }

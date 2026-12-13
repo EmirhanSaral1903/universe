@@ -11,6 +11,8 @@ import { SkyPasses } from './SkyPasses'
 import { SkyEvents } from './SkyEvents'
 import { LY_KM, TravelTimes } from './Travel'
 import { WikiPhoto } from './wiki'
+import { BORTLE, bortleClass } from '../lib/bortle'
+import { useCatalog } from '../data/stars'
 
 const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
 
@@ -109,6 +111,8 @@ export function SkyPanel() {
         </span>
       </div>
 
+      <LightPollution />
+
       <h4>{t('skyBodies')}</h4>
       {rows.map((r) => {
         const b = BODY_MAP[r.id]
@@ -198,5 +202,65 @@ export function SkyInfo() {
         {t('dsoLookAt')}
       </button>
     </aside>
+  )
+}
+
+/** Işık kirliliği kaydırıcısı ve bu koşulda ufkun üstünde görülebilen yıldız sayısı */
+function LightPollution() {
+  const lang = useStore((s) => s.lang)
+  const tr = lang === 'tr'
+  const bortle = useStore((s) => s.bortle)
+  const setBortle = useStore((s) => s.setBortle)
+  const observer = useStore((s) => s.observer)
+  const cat = useCatalog()
+  const b = bortleClass(bortle)
+  // Ufkun üstündeki yıldızlar: saat ilerledikçe yarım dakikada bir yeniden sayılır
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const h = setInterval(() => setTick((x) => x + 1), 30000)
+    return () => clearInterval(h)
+  }, [])
+  let count = 0
+  if (cat) {
+    const up = horizonFrame(observer.lat, observer.lon, clock.jd).up
+    for (let i = 1; i < cat.stars.length; i++) {
+      if (cat.stars[i].mag > b.nelm) continue
+      if (cat.dir[i * 3] * up.x + cat.dir[i * 3 + 1] * up.y + cat.dir[i * 3 + 2] * up.z > 0.035) count++
+    }
+  }
+  // Katalog 6,5 kadirde bitiyor: daha karanlık gökte yıldız sayısı her kadirde ~2,8 kat artar (yaklaşık)
+  if (b.nelm > 6.5) count = Math.round((count * Math.pow(10, 0.45 * (b.nelm - 6.5))) / 100) * 100
+  const fmt = (n: number, d = 0) => n.toLocaleString(tr ? 'tr-TR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d })
+  return (
+    <div className="sky-lp">
+      <h4>{tr ? 'Işık kirliliği' : 'Light pollution'}</h4>
+      <input
+        type="range"
+        min={1}
+        max={9}
+        step={1}
+        value={bortle}
+        onChange={(e) => setBortle(Number(e.target.value))}
+        aria-label={tr ? 'Bortle sınıfı' : 'Bortle class'}
+        list="bortle-ticks"
+      />
+      <datalist id="bortle-ticks">
+        {BORTLE.map((x) => <option key={x.n} value={x.n} />)}
+      </datalist>
+      <div className="sky-lp-ends">
+        <span>{tr ? 'Karanlık' : 'Dark'}</span>
+        <span>{tr ? 'Şehir' : 'City'}</span>
+      </div>
+      <p>
+        <strong>Bortle {b.n} · {b.name[lang]}</strong>
+        <br />
+        {b.note[lang]}
+        <br />
+        <em>
+          {tr ? `En sönük: ~${fmt(b.nelm, 1)} kadir` : `Faintest: ~${fmt(b.nelm, 1)} mag`}
+          {cat && (tr ? ` · şu an ufkun üstünde ~${fmt(count)} yıldız` : ` · ~${fmt(count)} stars above the horizon now`)}
+        </em>
+      </p>
+    </div>
   )
 }

@@ -19,6 +19,7 @@ import { solarLongitude } from '../lib/events'
 import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
+import { bortleClass } from '../lib/bortle'
 import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
 
 const tmp = new THREE.Vector3()
@@ -223,7 +224,7 @@ const domeVertex = /* glsl */ `
 const domeFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec3 uSun, uUp;
-  uniform float uLight, uGlow;
+  uniform float uLight, uGlow, uLP;
   varying vec3 vDir;
   void main() {
     #include <logdepthbuf_fragment>
@@ -248,17 +249,22 @@ const domeFragment = /* glsl */ `
     col += tw * band * (vec3(1.0, 0.42, 0.12) * (0.25 + 0.75 * toward * toward) + vec3(0.25, 0.15, 0.35) * (1.0 - toward) * 0.4);
     // Gece: çok koyu lacivert, ufukta hafif hava ışıması
     col += vec3(0.004, 0.006, 0.016) + vec3(0.01, 0.012, 0.02) * band;
+    // Işık kirliliği: şehir ışıklarının bulutsuz gökte yarattığı turuncu-gri parlaklık, ufka doğru artar
+    float hz = pow(1.0 - max(h, 0.0), 2.5);
+    col += uLP * (1.0 - day) * (vec3(0.05, 0.045, 0.04) + vec3(0.11, 0.07, 0.035) * hz);
     gl_FragColor = vec4(col, 1.0);
   }
 `
 
 function SkyDome() {
-  const uniforms = useMemo(() => ({ uSun: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uLight: { value: 1 }, uGlow: { value: 1 } }), [])
+  const uniforms = useMemo(() => ({ uSun: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uLight: { value: 1 }, uGlow: { value: 1 }, uLP: { value: 0 } }), [])
   const mat = useRef<THREE.ShaderMaterial>(null!)
   useFrame(() => {
     mat.current.uniforms.uSun.value.copy(skyNow.sun)
     mat.current.uniforms.uUp.value.copy(skyNow.frame.up)
     mat.current.uniforms.uLight.value = skyNow.light
+    // Bortle 1–3 karanlık; 9'da gece gökyüzü belirgin biçimde aydınlık
+    mat.current.uniforms.uLP.value = Math.pow(Math.max(0, useStore.getState().bortle - 2) / 7, 1.6)
     // Dar görüş açısında (Güneş'e yakınlaşınca) Güneş çevresindeki hale ekranı kaplamasın
     mat.current.uniforms.uGlow.value = 0.1 + 0.9 * THREE.MathUtils.smoothstep(skyLook.fov, 4, 30)
   })
@@ -354,12 +360,14 @@ function Stars({ cat }: { cat: Catalog }) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
-    const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 } }
+    const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 }, uLimit: { value: 6.6 } }
     return { geometry: g, uniforms: u }
   }, [cat])
   const mat = useRef<THREE.ShaderMaterial>(null!)
   useFrame(() => {
     mat.current.uniforms.uDim.value = starVisibility()
+    // Dar görüş açısı dürbün gibi: sınır parlaklık birkaç kadir artar
+    mat.current.uniforms.uLimit.value = bortleClass(useStore.getState().bortle).nelm + 2.5 * THREE.MathUtils.smoothstep(40 / skyLook.fov, 1, 8)
     // Dar görüş açısında (dürbün etkisi) yıldızlar biraz büyür
     mat.current.uniforms.uScale.value = THREE.MathUtils.clamp(Math.sqrt(60 / skyLook.fov), 0.85, 1.6)
   })
@@ -645,7 +653,7 @@ function DeepSky() {
       ;(sp.material as THREE.SpriteMaterial).opacity = (active ? 1 : 0.75) * Math.max(vis, active ? 0.6 : 0)
       const el = labels.current[k]
       if (el) {
-        const showIt = up && (active || (vis > 0.3 && ((o.mag ?? 99) <= 6 || skyLook.fov < 40)))
+        const showIt = up && (active || (vis > 0.3 && ((o.mag ?? 99) <= Math.min(6, bortleClass(useStore.getState().bortle).nelm) || skyLook.fov < 40)))
         el.style.opacity = showIt ? '1' : '0'
         el.style.pointerEvents = showIt ? 'auto' : 'none'
       }
@@ -1046,13 +1054,14 @@ function NightOnly({ children }: { children: React.ReactNode }) {
 export function SkyView() {
   const cat = useCatalog()
   const showLines = useStore((s) => s.showConstellations)
+  const bortle = useStore((s) => s.bortle)
   return (
     <>
       <SkyClock />
       <SkyCamera />
       <SkyDome />
       <NightOnly>
-        <MilkyWay outside={false} />
+        <MilkyWay outside={false} limit={bortleClass(bortle).nelm} />
       </NightOnly>
       {cat && <Stars cat={cat} />}
       {cat && showLines && (

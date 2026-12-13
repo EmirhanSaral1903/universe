@@ -74,6 +74,9 @@ interface State {
   /** Gökyüzünde canlandırılan meteor yağmuru */
   skyMeteor: string | null
   setSkyMeteor: (id: string | null) => void
+  /** Gökyüzü görünümünde ışık kirliliği (Bortle sınıfı 1–9) */
+  bortle: number
+  setBortle: (n: number) => void
   /** Gökyüzünde işaretlenen kuyruklu yıldız (comets.json kimliği) */
   skyComet: string | null
   setSkyComet: (id: string | null) => void
@@ -170,6 +173,11 @@ export const useStore = create<State>((set) => ({
   skyMeteor: null,
   setSkyMeteor: (skyMeteor) => set({ skyMeteor }),
   skyComet: null,
+  bortle: Number(localStorage.getItem('bortle')) || 3,
+  setBortle: (bortle) => {
+    localStorage.setItem('bortle', String(bortle))
+    set({ bortle })
+  },
   setSkyComet: (skyComet) => set({ skyComet }),
   setSkyPass: (skyPass) => set({ skyPass }),
   skyAR: false,

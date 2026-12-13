@@ -11,6 +11,7 @@ const R = 5000
 const uniforms = () => ({
   uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
   uScale: { value: 1 },
+  uLimit: { value: 99 },
 })
 
 const material = (u: ReturnType<typeof uniforms>) => (
@@ -25,7 +26,8 @@ const material = (u: ReturnType<typeof uniforms>) => (
 )
 
 /** Samanyolu: galaktik düzlem boyunca yoğunlaşan, merkeze (Yay) doğru parlayan sönük yıldız tozu */
-export function MilkyWay({ outside }: { outside: boolean }) {
+/** `limit`: görülebilen en sönük yıldız (kadir); Samanyolu parçacıkları çözülmemiş ışığı temsil ettiğinden sınır 2,2 kadir geniş tutulur */
+export function MilkyWay({ outside, limit }: { outside: boolean; limit?: number }) {
   const { geometry, u, band } = useMemo(() => {
     const { north, center, y } = GAL
     const band = 45000
@@ -73,10 +75,17 @@ export function MilkyWay({ outside }: { outside: boolean }) {
     return { geometry: g, u: uniforms(), band }
   }, [])
   u.uScale.value = 1
+  // R3F uniform nesnesini kopyalayabildiği için değer, malzemenin kendi uniform'una her karede yazılır
+  const pts = useRef<THREE.Points>(null!)
+  const lim = limit == null ? 99 : limit + 2.2
+  useFrame(() => {
+    const m = pts.current?.material as THREE.ShaderMaterial | undefined
+    if (m?.uniforms?.uLimit) m.uniforms.uLimit.value = lim
+  })
   // Galaksinin dışından bakarken Samanyolu şeridi anlamını yitirir: yalnızca dağınık arka plan yıldızları kalır
   geometry.setDrawRange(outside ? band : 0, Infinity)
   return (
-    <points geometry={geometry} frustumCulled={false} renderOrder={-2}>
+    <points ref={pts} geometry={geometry} frustumCulled={false} renderOrder={-2}>
       {material(u)}
     </points>
   )
