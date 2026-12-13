@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BODY_MAP } from '../data/bodies'
 import { findEclipses, type Eclipse } from '../lib/eclipses'
 import { bestViewing, planetEvents, upcomingShowers, type PlanetEvent, type ShowerEvent } from '../lib/events'
@@ -8,6 +8,7 @@ import { clock, skyLook, useStore } from '../store'
 import { jdToMs, type Reminder } from '../lib/reminders'
 import { skyLink } from '../lib/share'
 import { RemindNote, RemindRow } from './Remind'
+import { bestWindow, cometOutlook, cometShortName, famousPeak, loadComets, type Comet, type CometData } from '../lib/comets'
 
 const YEARS = 10
 
@@ -23,7 +24,7 @@ function eclipseName(e: Eclipse, tr: boolean) {
   return `${k} ${sun ? (tr ? 'Güneş tutulması' : 'solar eclipse') : tr ? 'Ay tutulması' : 'lunar eclipse'}`
 }
 
-type Section = 'planets' | 'meteors' | 'eclipses'
+type Section = 'planets' | 'meteors' | 'eclipses' | 'comets'
 
 /** Takvim sekmesi: gezegen olayları, meteor yağmurları ve tutulmalar */
 export function SkyEvents() {
@@ -34,6 +35,7 @@ export function SkyEvents() {
     planets: tr ? 'Gezegenler' : 'Planets',
     meteors: tr ? 'Meteorlar' : 'Meteors',
     eclipses: tr ? 'Tutulmalar' : 'Eclipses',
+    comets: tr ? 'Kuyruklu' : 'Comets',
   }
   return (
     <>
@@ -47,6 +49,7 @@ export function SkyEvents() {
       {section === 'planets' && <PlanetEvents />}
       {section === 'meteors' && <Meteors />}
       {section === 'eclipses' && <Eclipses />}
+      {section === 'comets' && <Comets />}
     </>
   )
 }
@@ -303,6 +306,102 @@ function Eclipses() {
           ? 'Tutulmalar uygulamanın kendi Güneş ve Ay konumlarından hesaplanır; saatler birkaç dakika kayabilir. Güneş’e asla korumasız gözle bakmayın.'
           : 'Eclipses are computed from the app’s own Sun and Moon positions; times may be off by a few minutes. Never look at the Sun without proper eye protection.'}
       </p>
+    </div>
+  )
+}
+
+/** Kuyruklu yıldızlar: önümüzdeki iki yılda parlaklaşacaklar ve geçmişin ünlüleri */
+function Comets() {
+  const { lang, tr, date, dayTime, fmt } = useFormat()
+  const observer = useStore((s) => s.observer)
+  const active = useStore((s) => s.skyComet)
+  const setActive = useStore((s) => s.setSkyComet)
+  const [data, setData] = useState<CometData | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [from] = useState(() => Math.floor(clock.jd))
+  useEffect(() => {
+    loadComets().then(setData, () => setFailed(true))
+  }, [])
+  const upcoming = useMemo(() => (data ? cometOutlook(data, from, observer.lat, observer.lon) : []), [data, from, observer.lat, observer.lon])
+  const famous = useMemo(
+    () => (data ? data.famous.map((c) => ({ c, ...famousPeak(c, observer.lat, observer.lon) })).sort((a, b) => b.peakJd - a.peakJd) : []),
+    [data, observer.lat, observer.lon],
+  )
+  const magText = (m: number) => `${fmt(m, 1)} ${tr ? 'kadir' : 'mag'}`
+  const eye = (m: number) =>
+    m < 1 ? (tr ? 'çok parlak' : 'very bright') : m < 5 ? (tr ? 'çıplak gözle' : 'naked eye') : m < 8 ? (tr ? 'dürbünle' : 'binoculars') : tr ? 'teleskopla' : 'telescope'
+
+  const go = (c: Comet, best: { jd: number; alt: number; az: number }, peakJd: number) => {
+    setTime(best.alt > 5 ? best.jd : peakJd)
+    // Saat hızla akmasın: kuyruklu yıldız gökte yavaş ilerler, gerçek zaman yeterli
+    setActive(c.id)
+    skyLook.follow = null
+    skyLook.target = { az: best.az, alt: Math.max(best.alt, 10) }
+    skyLook.fov = 45
+  }
+
+  const row = (c: Comet, w: ReturnType<typeof bestWindow>, past: boolean) => {
+    const seen = w.best.alt > 5
+    const reminder: Reminder | null =
+      !past && seen
+        ? {
+            id: `comet:${c.id}:${Math.round(w.best.jd)}`,
+            title: c.name,
+            body: `${magText(w.bestMag)} · ${fmt(w.best.alt)}° ${compass(w.best.az, lang)}`,
+            at: jdToMs(w.best.jd - 1 / 24),
+            end: jdToMs(w.best.jd + 1 / 24),
+            lead: 30,
+            link: skyLink(w.best.jd, w.best.az, Math.max(w.best.alt, 10), 45),
+          }
+        : null
+    return (
+      <RemindRow key={c.id} reminder={reminder}>
+        <button className={`sky-pass${active === c.id ? ' on' : ''}${seen ? '' : ' dim'}${w.peakMag < 5 ? ' big' : ''}`} onClick={() => go(c, w.best, w.peakJd)}>
+          <span className="when">
+            <b>{date(w.peakJd)}</b> {cometShortName(c)}
+          </span>
+          <span className="name">
+            {past ? (tr ? 'En parlak: ' : 'Peak: ') : tr ? 'Beklenen en parlak: ' : 'Expected peak: '}
+            {magText(c.peakObs ?? w.peakMag)} <em>· {eye(c.peakObs ?? w.peakMag)}</em>
+          </span>
+          <span className="path">
+            {seen
+              ? `${tr ? 'Buradan en iyi' : 'Best from here'}: ${dayTime(w.best.jd)} · ${fmt(w.best.alt)}° ${compass(w.best.az, lang)} · ${magText(w.bestMag)}`
+              : tr ? 'Buradan karanlıkta ufkun altında' : 'Below the horizon here after dark'}
+            {' · '}
+            {c.designation}
+          </span>
+        </button>
+      </RemindRow>
+    )
+  }
+
+  return (
+    <div className="sky-passes">
+      {!data && !failed && <p className="sky-note">{tr ? 'Yörüngeler yükleniyor…' : 'Loading orbits…'}</p>}
+      {failed && <p className="sky-note err">{tr ? 'Kuyruklu yıldız verisi yüklenemedi.' : 'Could not load comet data.'}</p>}
+      {data && (
+        <>
+          <h4>{tr ? 'Önümüzdeki iki yıl' : 'Next two years'}</h4>
+          {upcoming.length === 0 && (
+            <p className="sky-note">{tr ? '12. kadirden parlaklaşması beklenen kuyruklu yıldız yok.' : 'No comets expected brighter than magnitude 12.'}</p>
+          )}
+          {upcoming.map((x) => row(x.comet, x, false))}
+          <RemindNote />
+          <h4>{tr ? 'Geçmişin büyük kuyruklu yıldızları' : 'Great comets of the past'}</h4>
+          {famous.map((x) => row(x.c, x, true))}
+          {active && (
+            <button className="sky-pass clear" onClick={() => setActive(null)}>
+              {tr ? 'Kuyruklu yıldız işaretini kaldır' : 'Clear comet marker'}
+            </button>
+          )}
+          <p className="sky-note">
+            {tr
+              ? `Yörüngeler JPL’den (${data.generated}). Kuyruklu yıldızların parlaklığı önceden kestirilemez: beklenenden çok parlak ya da sönük olabilirler. Geçmiştekiler gözlenen en yüksek parlaklığa göre ayarlandı; kuyruk uzunlukları yaklaşıktır.`
+              : `Orbits from JPL (${data.generated}). Comet brightness is notoriously hard to predict: they can end up much brighter or fainter. Past comets are scaled to their observed peak; tail lengths are approximate.`}
+          </p>
+        </>
+      )}
     </div>
   )
 }

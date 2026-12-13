@@ -93,3 +93,26 @@ describe('uydu geçişleri', () => {
     for (const p of passes) assert.ok(p.end.jd > p.start.jd && p.max.alt >= 10)
   })
 })
+
+describe('kuyruklu yıldızlar', () => {
+  // C/2023 A3 (Tsuchinshan–ATLAS), JPL SBDB elemanları: 12 Ekim 2024'te Dünya'ya en yakın (~0,47 AU), r ≈ 0,58 AU
+  const A3 = { e: 1.000115, q: 0.391, i: 139.11, om: 21.56, w: 308.49, tp: 2460581.241, M1: 8.9, K1: 5.5 }
+  test('Tsuchinshan–ATLAS 12 Ekim 2024: uzaklıklar ve akşam göğünde konum', async () => {
+    const C = await load('/src/lib/comets.ts')
+    const O = await load('/src/lib/orbit.ts')
+    const jd = O.dateToJD(new Date('2024-10-12T12:00:00Z'))
+    const g = C.cometGeo(A3, jd)
+    assert.ok(Math.abs(g.delta - 0.47) < 0.03, `Δ ${g.delta}`)
+    assert.ok(Math.abs(g.r - 0.58) < 0.04, `r ${g.r}`)
+    // Güneş'ten ~15° uzakta, akşam alacakaranlığında batı ufkunun üstünde görünüyordu
+    const el = C.elongation(g.dir, jd)
+    assert.ok(el > 10 && el < 25, `uzanım ${el}`)
+  })
+  test('parabolik yörünge (e = 1) günberide q uzaklığında', async () => {
+    const SB = await load('/src/data/smallBodies.ts')
+    const p = SB.helioFromElements({ e: 1, q: 0.5, i: 10, om: 20, w: 30, tp: 2461000 }, 2461000)
+    assert.ok(Math.abs(p.length() - 0.5) < 1e-9)
+    const later = SB.helioFromElements({ e: 1, q: 0.5, i: 10, om: 20, w: 30, tp: 2461000 }, 2461100)
+    assert.ok(later.length() > 1.5 && later.length() < 3, `r ${later.length()}`)
+  })
+})

@@ -486,6 +486,7 @@ div.credits a:hover { text-decoration: underline; }
 .sky-panel button.sky-pass.eclipse.big .name { color: var(--accent); font-weight: 500; }
 .sky-passes h4 { margin-top: 4px; }
 .sky-tabs.small { margin: 6px 8px 2px; background: transparent; padding: 0; gap: 2px; }
+.sky-tabs.small { display: grid; grid-template-columns: repeat(2, 1fr); }
 .sky-tabs.small button { font-size: 11px; padding: 4px; border: 1px solid var(--border); }
 .sky-pass .name em { font-style: normal; color: var(--muted); font-size: 11px; }
 .sky-panel button.sky-pass.clear { text-align: center; font-size: 12px; color: var(--accent); }

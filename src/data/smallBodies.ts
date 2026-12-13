@@ -274,7 +274,7 @@ export const isSmallBody = (id: string | null): id is string => !!id && id in SM
 /** Gauss kütle çekim sabiti (rad/gün, a = 1 AU) */
 const K = 0.01720209895
 
-interface Elements { e: number; q: number; i: number; om: number; w: number; tp: number; diameter?: number }
+export interface Elements { e: number; q: number; i: number; om: number; w: number; tp: number; diameter?: number }
 
 export const smallBodyElements = (id: string) => (ORBITS as Record<string, Elements>)[id]
 
@@ -322,7 +322,18 @@ function place(el: Elements, E: number, out: Vector3) {
 
 /** Güneş merkezli konum (AU, sahne eksenleri) */
 export function smallBodyHelioAU(id: string, jd: number, out = new Vector3()) {
-  const el = smallBodyElements(id)
+  return helioFromElements(smallBodyElements(id), jd, out)
+}
+
+/** Günberi elemanlarından (e, q, i, Ω, ω, tp) Güneş merkezli konum (AU, sahne eksenleri) */
+export function helioFromElements(el: Elements, jd: number, out = new Vector3()) {
+  if (Math.abs(el.e - 1) < 1e-6) {
+    // Parabolik yörünge: Barker denklemi s³ + 3s = B, s = tan(ν/2)
+    const B = (3 * K * (jd - el.tp)) / Math.sqrt(2 * el.q ** 3)
+    const R = Math.sqrt(B * B / 4 + 1)
+    const sv = Math.cbrt(B / 2 + R) + Math.cbrt(B / 2 - R)
+    return orbitalToScene(el.q * (1 - sv * sv), 2 * el.q * sv, el.i * DEG, el.om * DEG, el.w * DEG, out)
+  }
   const a = Math.abs(semiMajor(el))
   const M = (K / Math.pow(a, 1.5)) * (jd - el.tp)
   return place(el, el.e < 1 ? solveElliptic(M, el.e) : solveHyperbolic(M, el.e), out)

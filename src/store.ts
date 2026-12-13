@@ -74,6 +74,9 @@ interface State {
   /** Gökyüzünde canlandırılan meteor yağmuru */
   skyMeteor: string | null
   setSkyMeteor: (id: string | null) => void
+  /** Gökyüzünde işaretlenen kuyruklu yıldız (comets.json kimliği) */
+  skyComet: string | null
+  setSkyComet: (id: string | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
@@ -161,6 +164,8 @@ export const useStore = create<State>((set) => ({
   skyPass: null,
   skyMeteor: null,
   setSkyMeteor: (skyMeteor) => set({ skyMeteor }),
+  skyComet: null,
+  setSkyComet: (skyComet) => set({ skyComet }),
   setSkyPass: (skyPass) => set({ skyPass }),
   skyAR: false,
   setSkyAR: (skyAR) => set({ skyAR }),

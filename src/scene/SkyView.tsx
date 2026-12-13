@@ -19,6 +19,7 @@ import { solarLongitude } from '../lib/events'
 import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
+import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
 
 const tmp = new THREE.Vector3()
 const arQ = new THREE.Quaternion()
@@ -775,6 +776,160 @@ function SkySatellites() {
 }
 
 // ---------------------------------------------------------------------------
+// Kuyruklu yıldızlar: baş ve Güneş'in tersine uzanan iyon ve toz kuyrukları
+// ---------------------------------------------------------------------------
+
+const COMET_SLOTS = 6
+const TAIL_SEG = 14
+const cTan = new THREE.Vector3()
+const cSide = new THREE.Vector3()
+const cMove = new THREE.Vector3()
+const cDir2 = new THREE.Vector3()
+const cP = new THREE.Vector3()
+const cHead = new THREE.Vector3()
+
+/** Kuyruk şeridi: baştan uca TAIL_SEG sıra, her sırada sol–orta–sağ üç köşe (kenarlar karanlık: yumuşak kenar) */
+function tailMesh(color: string) {
+  const g = new THREE.BufferGeometry()
+  const n = (TAIL_SEG + 1) * 3
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
+  const idx: number[] = []
+  for (let k = 0; k < TAIL_SEG; k++) {
+    const a = 3 * k, b = 3 * (k + 1)
+    idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1)
+  }
+  g.setIndex(idx)
+  const m = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  })
+  const mesh = new THREE.Mesh(g, m)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 4
+  mesh.userData.base = new THREE.Color(color)
+  return mesh
+}
+
+/** Kuyruğu yerleştir: baş yönü `dir`, kuyruk yönü `tan` (birim, dir'e dik), açısal uzunluk ve genişlik radyan */
+function layTail(mesh: THREE.Mesh, dir: THREE.Vector3, tan: THREE.Vector3, len: number, w0: number, w1: number, bright: number, bend: THREE.Vector3 | null) {
+  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+  const col = mesh.geometry.getAttribute('color') as THREE.BufferAttribute
+  const base = mesh.userData.base as THREE.Color
+  cSide.crossVectors(dir, tan).normalize()
+  for (let k = 0; k <= TAIL_SEG; k++) {
+    const t = k / TAIL_SEG
+    const a = t * len
+    // Büyük daire boyunca: dir·cos a + tan·sin a (toz kuyruğu uca doğru hafifçe bükülür)
+    cP.copy(dir).multiplyScalar(Math.cos(a)).addScaledVector(tan, Math.sin(a))
+    if (bend) cP.addScaledVector(bend, t * t * len * 0.2)
+    cP.normalize()
+    const w = w0 + (w1 - w0) * Math.sqrt(t)
+    const fade = bright * Math.pow(1 - t, 1.8) * Math.min(1, t * TAIL_SEG * 0.7 + 0.3)
+    for (let s = -1; s <= 1; s++) {
+      const i = 3 * k + s + 1
+      cDir2.copy(cP).addScaledVector(cSide, s * w).normalize().multiplyScalar(BODY_R * 0.9)
+      pos.setXYZ(i, cDir2.x, cDir2.y, cDir2.z)
+      const c = s === 0 ? fade : 0
+      col.setXYZ(i, base.r * c, base.g * c, base.b * c)
+    }
+  }
+  pos.needsUpdate = true
+  col.needsUpdate = true
+}
+
+function SkyComets() {
+  const lang = useStore((s) => s.lang)
+  const selected = useStore((s) => s.skyComet)
+  const [data, setData] = useState<CometData | null>(null)
+  useEffect(() => {
+    loadComets().then(setData, () => {})
+  }, [])
+  const list = useMemo(() => (data ? allComets(data) : []), [data])
+  const slots = useMemo(
+    () => Array.from({ length: COMET_SLOTS }, () => ({ ion: tailMesh('#8fc4ff'), dust: tailMesh('#ffe9c2') })),
+    [],
+  )
+  const heads = useRef<(THREE.Sprite | null)[]>([])
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const groups = useRef<(THREE.Group | null)[]>([])
+  const texture = dotTexture()
+
+  useFrame(() => {
+    const f = skyNow.frame
+    // Görünecek kuyruklu yıldızları seç: seçili olan her zaman, diğerleri 8. kadirden parlaksa
+    const cand: { c: Comet; mag: number }[] = []
+    for (const c of list) {
+      const g = cometGeo(c, clock.jd, tmp)
+      const mag = cometMag(c, g.r, g.delta)
+      if (c.id === selected || mag < 8) cand.push({ c, mag: c.id === selected ? mag - 100 : mag })
+    }
+    cand.sort((a, b) => a.mag - b.mag)
+    // Gökyüzünün parlaklığı: gündüz yalnızca çok parlak olanlar görünür
+    const dark = THREE.MathUtils.smoothstep(-skyNow.sunSin, -0.02, 0.2) * 0.9 + 0.1 * (1 - skyNow.light)
+    for (let k = 0; k < COMET_SLOTS; k++) {
+      const slot = slots[k]
+      const grp = groups.current[k]
+      const head = heads.current[k]
+      const label = labels.current[k]
+      const x = cand[k]
+      const on = !!x && !!grp && !!head
+      if (grp) grp.visible = on
+      if (label) label.style.display = 'none'
+      if (!on) continue
+      const c = x.c
+      const isSel = c.id === selected
+      const g = cometGeo(c, clock.jd, tmp)
+      const mag = cometMag(c, g.r, g.delta)
+      const dir = cHead.copy(g.dir)
+      const up = dir.dot(f.up) > -0.02
+      // Kuyruk Güneş'in tersine: Güneş yönünün baş yönüne dik bileşeninin tersi
+      planetDirection('sun', clock.jd, cMove)
+      cTan.copy(dir).multiplyScalar(dir.dot(cMove)).sub(cMove)
+      if (cTan.lengthSq() < 1e-10) cTan.set(0, 1, 0)
+      cTan.normalize()
+      // Toz kuyruğu kuyruklu yıldızın gökteki hareketinin tersine bükülür
+      const next = cometGeo(c, clock.jd + 0.5, cP).dir
+      cMove.copy(next).sub(dir)
+      cMove.addScaledVector(dir, -cMove.dot(dir)).addScaledVector(cTan, -cMove.dot(cTan))
+      const bend = cMove.lengthSq() > 1e-12 ? cMove.normalize().negate() : null
+      // Parlaklıktan görünürlük ve kuyruk uzunluğu (yaklaşık: parlak ve Güneş'e yakın olanların kuyruğu uzun)
+      const vis = THREE.MathUtils.clamp((8.5 - mag) / 7, 0.06, 1) * (mag < 0 ? 1.4 : 1) * dark
+      const dayOK = mag < -3 ? 0.35 : 0
+      const bright = Math.max(vis, dayOK) * (up ? 1 : 0)
+      const lenDeg = THREE.MathUtils.clamp((7 - mag) * 2, 0.4, 30) * THREE.MathUtils.clamp(1.2 / Math.sqrt(g.r), 0.4, 1.6)
+      const len = (lenDeg * Math.PI) / 180
+      layTail(slot.ion, dir, cTan, len * 1.1, 0.0012, len * 0.04, bright * 0.6, null)
+      layTail(slot.dust, dir, cTan, len * 0.8, 0.002, len * 0.16, bright * 0.7, bend)
+      head.position.copy(dir).multiplyScalar(BODY_R * 0.9)
+      head.scale.setScalar(0.004 + THREE.MathUtils.clamp((8 - mag) * 0.0012, 0, 0.012))
+      head.material.opacity = Math.min(1, bright * 1.3 + (isSel && up ? 0.35 : 0))
+      head.visible = up
+      if (label && up && (isSel || mag < 5) && skyNow.sunSin < 0.05) {
+        label.style.display = ''
+        label.textContent = cometShortName(c) + (isSel ? ` · ${mag.toFixed(1).replace('.', lang === 'tr' ? ',' : '.')} ${lang === 'tr' ? 'kadir' : 'mag'}` : '')
+      }
+    }
+  })
+
+  return (
+    <>
+      {slots.map((s, k) => (
+        <group key={k} ref={(g) => void (groups.current[k] = g)}>
+          <primitive object={s.dust} />
+          <primitive object={s.ion} />
+          <sprite ref={(sp) => void (heads.current[k] = sp)} scale={0.006} renderOrder={6}>
+            <spriteMaterial map={texture} color="#e8f6ff" sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+            <Html zIndexRange={[13, 0]} style={{ pointerEvents: 'none' }}>
+              <div ref={(el) => void (labels.current[k] = el)} className="sky-sat-label comet" style={{ display: 'none' }} />
+            </Html>
+          </sprite>
+        </group>
+      ))}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Meteor yağmuru: radyant işareti ve radyanttan dağılan kayan yıldızlar
 // ---------------------------------------------------------------------------
 
@@ -912,6 +1067,7 @@ export function SkyView() {
       <Planets />
       <DeepSky />
       <SkySatellites />
+      <SkyComets />
       <MeteorShowerView />
       <Ground />
       <Cardinals />
