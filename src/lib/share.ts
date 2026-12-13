@@ -59,6 +59,17 @@ export function applyShareParams(p: URLSearchParams) {
   if (o && MESSIER_MAP[o]) st.selectSky(o)
 }
 
+/** Gökyüzünde belirli bir ana ve yöne açılan bağlantı (hatırlatıcılar için) */
+export function skyLink(jd: number, az: number, alt: number, fov: number) {
+  const o = useStore.getState().observer
+  const p = new URLSearchParams({ v: 'sky' })
+  p.set('t', jdToDate(jd).toISOString().slice(0, 16) + 'Z')
+  if (o.place in PLACE_MAP) p.set('pl', o.place)
+  else p.set('ll', `${o.lat.toFixed(2)},${o.lon.toFixed(2)}`)
+  p.set('look', [az, alt, fov].map((x) => x.toFixed(1)).join(','))
+  return `${location.origin}/?${p}`
+}
+
 // ---- Ekran görüntüsü ----
 
 /** Sahnenin içinden doldurulur: bir sonraki çizimden hemen sonra tuvali okur */

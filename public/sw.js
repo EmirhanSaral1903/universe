@@ -4,7 +4,7 @@
 //  - /assets (adında içerik özeti olan dosyalar): önce önbellek
 //  - /textures ve /data: önbellekten hemen ver, arkada güncelle
 // Başka sitelere (CelesTrak, Wikipedia) giden isteklere dokunulmaz.
-const VERSION = 'evren-v1'
+const VERSION = 'evren-v2'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['/', '/manifest.webmanifest', '/favicon.svg'])))
@@ -44,4 +44,17 @@ self.addEventListener('fetch', (e) => {
       }),
     )
   }
+})
+
+// Hatırlatıcı bildirimine dokununca: açık sekmeyi öne getirip olaya götür, yoksa yeni pencere aç
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const link = e.notification.data?.link || '/'
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const win = list.find((c) => new URL(c.url).origin === self.location.origin)
+      if (win) return win.focus().then(() => win.navigate(link))
+      return self.clients.openWindow(link)
+    }),
+  )
 })

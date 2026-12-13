@@ -526,3 +526,25 @@ div.credits a:hover { text-decoration: underline; }
 .share-list small { font-size: 11px; color: var(--muted); }
 /* Açılır menüler alttaki panellerin yazısı okunmasın diye daha koyu */
 .layer-list, .tour-list { background: rgba(10, 14, 26, 0.94); }
+
+/* ---- Hatırlatıcılar ---- */
+.sky-row { position: relative; display: grid; }
+.sky-panel .sky-row button.sky-pass { padding-right: 58px; }
+.sky-acts { position: absolute; top: 5px; right: 4px; display: flex; gap: 1px; }
+.sky-panel .sky-acts button { padding: 3px 5px; font-size: 13px; line-height: 1; border-radius: 6px; background: transparent; border-color: transparent; opacity: 0.55; }
+.sky-panel .sky-acts button:hover, .sky-panel .sky-acts button.on { opacity: 1; background: rgba(255, 255, 255, 0.06); }
+.reminder-toast {
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(340px, calc(100% - 32px));
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  z-index: 95;
+  font-size: 13px;
+  animation: slide 0.35s ease-out;
+}
+.reminder-toast span { color: #c9d1e2; font-size: 12px; }
+.reminder-toast div { display: flex; gap: 6px; justify-content: flex-end; }
+@media (max-width: 900px) { .reminder-toast { top: 112px; } }

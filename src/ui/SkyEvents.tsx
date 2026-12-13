@@ -5,6 +5,9 @@ import { bestViewing, planetEvents, upcomingShowers, type PlanetEvent, type Show
 import { jdToDate } from '../lib/orbit'
 import { compass } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
+import { jdToMs, type Reminder } from '../lib/reminders'
+import { skyLink } from '../lib/share'
+import { RemindNote, RemindRow } from './Remind'
 
 const YEARS = 10
 
@@ -99,9 +102,21 @@ function PlanetEvents() {
     <div className="sky-passes">
       {events.map((e) => {
         const best = bestViewing(e.a, e.jd, observer.lat, observer.lon)
+        const reminder: Reminder | null =
+          best.alt > 3
+            ? {
+                id: `planet:${e.kind}:${e.a}:${e.b ?? ''}:${Math.round(e.jd)}`,
+                title: title(e),
+                body: sub(e, best),
+                at: jdToMs(best.jd),
+                end: jdToMs(best.jd + 1 / 24),
+                lead: 30,
+                link: skyLink(best.jd, best.az, Math.max(best.alt, 8), e.kind === 'conjunction' ? 10 : 40),
+              }
+            : null
         return (
+          <RemindRow key={e.kind + e.a + (e.b ?? '') + e.jd} reminder={reminder}>
           <button
-            key={e.kind + e.a + (e.b ?? '') + e.jd}
             className={`sky-pass${best.alt > 3 ? '' : ' dim'}${e.kind === 'opposition' || e.kind === 'conjunction' ? ' big' : ''}`}
             onClick={() => {
               setTime(best.alt > 3 ? best.jd : e.jd)
@@ -114,8 +129,10 @@ function PlanetEvents() {
             <span className="name">{title(e)}</span>
             <span className="path">{sub(e, best)}</span>
           </button>
+          </RemindRow>
         )
       })}
+      <RemindNote />
       <p className="sky-note">
         {tr ? 'Önümüzdeki bir yılın olayları; saatler bu cihazın saat dilimindedir.' : 'Events in the coming year; times in this device’s time zone.'}
       </p>
@@ -136,9 +153,23 @@ function Meteors() {
     <div className="sky-passes">
       {showers.map((x) => {
         const on = active === x.shower.id
+        const reminder: Reminder | null =
+          x.bestAlt > 0
+            ? {
+                id: `meteor:${x.shower.id}:${Math.round(x.peak)}`,
+                title: tr ? `${x.shower.name[lang]} meteor yağmuru` : `${x.shower.name[lang]} meteor shower`,
+                body: tr
+                  ? `Saatte ~${fmt(x.rate)} meteor · radyant ${fmt(x.bestAlt)}° ${compass(x.bestAz, lang)}`
+                  : `~${fmt(x.rate)} meteors/hour · radiant ${fmt(x.bestAlt)}° ${compass(x.bestAz, lang)}`,
+                at: jdToMs(x.best - 1 / 24),
+                end: jdToMs(x.best + 1 / 24),
+                lead: 30,
+                link: skyLink(x.best, x.bestAz, Math.min(Math.max(x.bestAlt * 0.7, 20), 60), 100),
+              }
+            : null
         return (
+          <RemindRow key={x.shower.id} reminder={reminder}>
           <button
-            key={x.shower.id}
             className={`sky-pass${on ? ' on' : ''}${x.rate >= 20 ? ' big' : ''}${x.bestAlt > 0 ? '' : ' dim'}`}
             onClick={() => {
               if (x.bestAlt > 0) setTime(x.best)
@@ -162,8 +193,10 @@ function Meteors() {
               {x.shower.parent[lang]}
             </span>
           </button>
+          </RemindRow>
         )
       })}
+      <RemindNote />
       {active && (
         <button className="sky-pass clear" onClick={() => setActive(null)}>
           {tr ? 'Meteor canlandırmasını kapat' : 'Stop meteor animation'}
@@ -226,6 +259,20 @@ function Eclipses() {
     return parts.join(' · ')
   }
 
+  const eclipseReminder = (e: Eclipse): Reminder | null => {
+    const l = e.local
+    if (!l?.visible) return null
+    return {
+      id: `eclipse:${e.body}:${Math.round(e.greatest * 100)}`,
+      title: eclipseName(e, tr),
+      body: detail(e),
+      at: jdToMs(l.start),
+      end: jdToMs(l.end),
+      lead: 30,
+      link: skyLink(Math.max(l.start, l.max - 25 / 1440), l.az, Math.max(l.alt, 8), e.body === 'sun' ? 5 : 8),
+    }
+  }
+
   return (
     <div className="sky-passes">
       <h4>{tr ? 'Tutulmalar' : 'Eclipses'}</h4>
@@ -237,8 +284,8 @@ function Eclipses() {
         <p className="sky-note">{tr ? `Önümüzdeki ${YEARS} yılda buradan görünen tutulma yok.` : `No eclipses visible from here in the next ${YEARS} years.`}</p>
       )}
       {list.map((e) => (
+        <RemindRow key={e.greatest} reminder={eclipseReminder(e)}>
         <button
-          key={e.greatest}
           className={`sky-pass eclipse ${e.body}${e.local?.visible ? '' : ' dim'}${e.kind === 'total' || e.kind === 'annular' ? ' big' : ''}`}
           onClick={() => go(e)}
         >
@@ -248,7 +295,9 @@ function Eclipses() {
           <span className="name">{eclipseName(e, tr)}</span>
           <span className="path">{detail(e)}</span>
         </button>
+        </RemindRow>
       ))}
+      <RemindNote />
       <p className="sky-note">
         {tr
           ? 'Tutulmalar uygulamanın kendi Güneş ve Ay konumlarından hesaplanır; saatler birkaç dakika kayabilir. Güneş’e asla korumasız gözle bakmayın.'

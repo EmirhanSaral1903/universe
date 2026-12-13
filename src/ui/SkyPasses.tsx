@@ -4,6 +4,9 @@ import { jdToDate } from '../lib/orbit'
 import { findPasses, type SatPass } from '../lib/passes'
 import { compass } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
+import { jdToMs } from '../lib/reminders'
+import { skyLink } from '../lib/share'
+import { RemindNote, RemindRow } from './Remind'
 
 /** Geçişi aranabilecek uydular ve standart parlaklıkları (1000 km, yarı aydınlık) */
 export const PASS_SATS = [
@@ -89,8 +92,21 @@ export function SkyPasses() {
         const a = p.visStart ?? p.start
         const b = p.visEnd ?? p.end
         const active = skyPass && Math.abs(skyPass.start - p.start.jd) < 1e-6
+        const name = feat.name[lang]
+        const reminder = p.visStart
+          ? {
+              id: `pass:${feat.norad}:${Math.round(a.jd * 1440)}`,
+              title: tr ? `${name} geçişi` : `${name} pass`,
+              body: `${time(a.jd)} · ${compass(a.az, lang)} → ${fmt(p.max.alt)}° → ${compass(b.az, lang)}${p.mag != null ? ` · ${fmt(p.mag, 1)} ${tr ? 'kadir' : 'mag'}` : ''}`,
+              at: jdToMs(a.jd),
+              end: jdToMs(b.jd),
+              lead: 10,
+              link: skyLink(a.jd - 45 / 86400, p.max.az, Math.min(Math.max(p.max.alt * 0.6, 15), 55), 70),
+            }
+          : null
         return (
-          <button key={p.start.jd} className={`sky-pass${active ? ' on' : ''}${p.visStart ? '' : ' dim'}`} onClick={() => go(p)}>
+          <RemindRow key={p.start.jd} reminder={reminder}>
+          <button className={`sky-pass${active ? ' on' : ''}${p.visStart ? '' : ' dim'}`} onClick={() => go(p)}>
             <span className="when">
               <b>{time(a.jd)}</b> {day(a.jd)}
             </span>
@@ -100,8 +116,10 @@ export function SkyPasses() {
               {!p.visStart && <em> · {tr ? 'görünmez' : 'not visible'}</em>}
             </span>
           </button>
+          </RemindRow>
         )
       })}
+      {sat && list.length > 0 && <RemindNote />}
       {sat && (
         <p className="sky-note">
           {tr
