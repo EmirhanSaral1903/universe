@@ -7,6 +7,7 @@ import { DEG, eqToScene, gmst, heliocentric, moonVisualDistance, poleToScene, to
 import { ephemerisSemiMajorKm, moonOrbitPathKm, moonPositionKm } from '../lib/moonPosition'
 import { effectiveRadius, moonScaleFactor } from '../lib/scale'
 import { requestMoonTexture } from '../lib/moonTextures'
+import { MoonFeatures } from './MoonFeatures'
 import { TEXTURES, uranusRingTexture, type TextureKey } from '../lib/textures'
 import { clock, registry, simDaysPerSecond, useStore } from '../store'
 import { Atmosphere } from './Atmosphere'
@@ -227,6 +228,7 @@ export function Planet({ body }: { body: Body }) {
           <sphereGeometry args={[r, body.kind === 'moon' ? 64 : 96, body.kind === 'moon' ? 48 : 64]} />
           <Surface id={body.id} />
           {body.id === 'earth' && <NightLights radius={r} />}
+          {body.id === 'moon' && <MoonFeatures radius={r} />}
         </mesh>
         {body.clouds && <Clouds radius={r} meshRef={clouds} />}
         {body.atmosphere && (

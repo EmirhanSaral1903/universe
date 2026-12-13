@@ -549,3 +549,13 @@ div.credits a:hover { text-decoration: underline; }
 .reminder-toast span { color: #c9d1e2; font-size: 12px; }
 .reminder-toast div { display: flex; gap: 6px; justify-content: flex-end; }
 @media (max-width: 900px) { .reminder-toast { top: 112px; } }
+
+/* ---- Ay yüzeyi etiketleri ---- */
+.moon-feature { display: flex; align-items: center; gap: 4px; white-space: nowrap; transform: translate(-50%, -50%); font-size: 11px; color: #e9edf5; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+.moon-feature.mare { font-size: 12px; font-style: italic; color: #cfd8ea; letter-spacing: 0.03em; }
+.moon-feature.crater { font-size: 10.5px; color: #b8c0d2; }
+.moon-feature.landing { transform: translate(-4px, -50%); color: #ffd28a; font-weight: 500; }
+.moon-feature.landing i { width: 7px; height: 7px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0 2px rgba(0,0,0,0.55); flex: none; }
+.moon-feature small { color: var(--muted); font-size: 10px; }
+.info .landings li { font-size: 12.5px; }
+.info .moon-hint { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
