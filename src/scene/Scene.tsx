@@ -7,6 +7,18 @@ import { BODIES } from '../data/bodies'
 import { stepScale } from '../lib/scale'
 import { clock, simDaysPerSecond, useStore } from '../store'
 import { CameraRig, HOME_POSITION, ViewOffset } from './CameraRig'
+import { capture } from '../lib/share'
+
+/** Ekran görüntüsü istenince son işlemden (EffectComposer, öncelik 1) hemen sonra tuvali okur */
+function Capture() {
+  useFrame(({ gl }) => {
+    const req = capture.request
+    if (!req) return
+    capture.request = null
+    req(gl.domElement)
+  }, 2)
+  return null
+}
 import { Orbits } from './Orbits'
 import { Planet } from './Planet'
 import { DETAIL } from './galaxyModels'
@@ -83,6 +95,7 @@ export function Scene() {
       <OrbitControls makeDefault enabled={mode !== 'sky'} enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />
       <ViewOffset />
+      <Capture />
       <EffectComposer multisampling={4}>
         <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.2} intensity={1.1} radius={0.75} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

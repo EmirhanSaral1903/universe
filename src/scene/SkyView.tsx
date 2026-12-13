@@ -78,7 +78,8 @@ function SkyCamera() {
 
   useEffect(() => {
     // Güney yarımkürede varsayılan bakış kuzeye (gök kutbunun çevresi orada)
-    skyLook.az = useStore.getState().observer.lat < 0 ? 0 : 180
+    if (skyLook.lockedFromUrl) skyLook.lockedFromUrl = false
+    else skyLook.az = useStore.getState().observer.lat < 0 ? 0 : 180
     const el = gl.domElement
     let drag: { x: number; y: number } | null = null
     // Dokunmatik ekranda iki parmakla yakınlaştırma

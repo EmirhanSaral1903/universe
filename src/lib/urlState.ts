@@ -7,6 +7,7 @@ import { TOUR_MAP } from '../data/tours'
 import { GALAXY_MAP } from '../data/galaxy'
 import { loadCatalog, starName } from '../data/stars'
 import { useStore, type Mode } from '../store'
+import { applyShareParams } from './share'
 
 /**
  * Görünüm ve seçimi adres çubuğunda tutar; böylece paylaşılan bir link aynı yerde açılır.
@@ -32,6 +33,7 @@ export function applyUrlState() {
   const mode: Mode = v && MODES.includes(v) ? v : 'solar'
   const st = useStore.getState()
   if (mode !== 'solar') st.setMode(mode)
+  applyShareParams(p)
   if (p.get('r') === '1' && mode === 'solar') st.toggleScale()
   const o = p.get('o')
   if (o && mode === 'solar' && (BODY_MAP[o] || SPACECRAFT_MAP[o] || SMALL_BODY_MAP[o] || FEATURED_MAP[o])) st.select(o)

@@ -520,3 +520,9 @@ div.credits a:hover { text-decoration: underline; }
   .timebar { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
 .app canvas { touch-action: none; }
+
+/* ---- Paylaş menüsü ---- */
+.share-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.share-list small { font-size: 11px; color: var(--muted); }
+/* Açılır menüler alttaki panellerin yazısı okunmasın diye daha koyu */
+.layer-list, .tour-list { background: rgba(10, 14, 26, 0.94); }

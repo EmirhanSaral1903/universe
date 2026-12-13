@@ -29,6 +29,8 @@ export const skyLook = {
   target: null as { az: number; alt: number } | null,
   /** Bakışın sürekli izlediği cisim (tutulma izlerken); sürükleyince bırakılır */
   follow: null as 'sun' | 'moon' | null,
+  /** Bakış paylaşılan bağlantıdan geldi: gökyüzü açılırken varsayılan yöne dönülmesin */
+  lockedFromUrl: false,
 }
 
 export interface Observer {

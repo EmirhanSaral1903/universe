@@ -8,6 +8,7 @@ import { TourMenu } from './Tour'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
 import { SPEEDS, clock, useStore } from '../store'
+import { buildShareUrl, takeScreenshot } from '../lib/share'
 import { deviceSky, deviceSkySupported, startDeviceSky, stopDeviceSky } from '../lib/deviceSky'
 
 /** Gökyüzü görünümünde telefonun yön sensörüyle bakış (yalnızca sensörlü dokunmatik cihazlarda) */
@@ -118,6 +119,7 @@ export function TopBar() {
         <button onClick={goHome}>{t('overview')}</button>
         <TourMenu />
         <button onClick={toggleCompare} title={t('compareHint')}>{t('compare')}</button>
+        <ShareMenu />
         <div className="lang">
           <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
@@ -160,6 +162,81 @@ function LayerMenu({ items }: { items: [string, boolean, () => void][] }) {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Paylaş menüsü: görünümün tam bağlantısı ve ekran görüntüsü */
+function ShareMenu() {
+  const t = useT()
+  const lang = useStore((s) => s.lang)
+  const [open, setOpen] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
+  }, [open])
+  useEffect(() => {
+    if (!msg) return
+    const h = setTimeout(() => setMsg(null), 2200)
+    return () => clearTimeout(h)
+  }, [msg])
+  const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+
+  const shareLink = async () => {
+    setOpen(false)
+    const url = buildShareUrl()
+    try {
+      if (mobile && navigator.share) return void (await navigator.share({ title: document.title, url }))
+      await navigator.clipboard.writeText(url)
+      setMsg(t('shareCopied'))
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setMsg(t('shareFailed'))
+    }
+  }
+  const shot = async () => {
+    setOpen(false)
+    try {
+      const d = jdToDate(clock.jd)
+      const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
+      const when = d.toLocaleString(loc, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      const blob = await takeScreenshot(`${document.title} · ${when}`)
+      const name = `evren-${d.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`
+      const file = new File([blob], name, { type: 'image/png' })
+      if (mobile && navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], title: document.title }))
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = name
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      setMsg(t('shareSaved'))
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setMsg(t('shareFailed'))
+    }
+  }
+  return (
+    <div className="tour-menu" ref={ref}>
+      <button className={open ? 'on' : ''} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {t('share')} ▾
+      </button>
+      {open && (
+        <div className="panel layer-list share-list" role="menu">
+          <button role="menuitem" onClick={shareLink}>
+            🔗 {t('shareLink')}
+            <small>{t('shareLinkHint')}</small>
+          </button>
+          <button role="menuitem" onClick={shot}>
+            📷 {t('shareShot')}
+            <small>{t('shareShotHint')}</small>
+          </button>
+        </div>
+      )}
+      {msg && createPortal(<div className="panel ar-status" role="status">{msg}</div>, document.querySelector('.app') ?? document.body)}
     </div>
   )
 }

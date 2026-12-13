@@ -76,7 +76,7 @@ export function SkyPanel() {
           }}
           aria-label={t('skyPlace')}
         >
-          {observer.place === 'here' && <option value="here">{t('skyHere')}</option>}
+          {!(observer.place in PLACE_MAP) && <option value="here">{t(observer.place === 'shared' ? 'skyShared' : 'skyHere')}</option>}
           {PLACES.map((p) => (
             <option key={p.id} value={p.id}>{p.name[lang]}</option>
           ))}
