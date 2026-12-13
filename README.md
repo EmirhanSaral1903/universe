@@ -15,9 +15,12 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - **Gerçek ölçek modu**: görsel olarak sıkıştırılmış ölçekten gerçek uzaklık/boyut oranlarına yumuşak geçiş
 - Arka planda **gerçek gökyüzü**: çıplak gözle görülen ~8.900 yıldız gerçek konumlarında, galaktik düzleme
   hizalı Samanyolu, isteğe bağlı takımyıldız çizgileri
-- **Uzay araçları**: Voyager 1–2, Pioneer 10–11, New Horizons, Parker Solar Probe, Europa Clipper ve JWST
-  JPL Horizons verisiyle gerçek konumlarında; kat edilen ve kalan yörünge, Güneş'e/Dünya'ya uzaklık,
-  sinyal gecikmesi, hız ve görev süresi canlı olarak
+- **Uzay araçları**: Voyager 1–2, Pioneer 10–11, New Horizons, Parker Solar Probe, Europa Clipper, JWST, Juno,
+  JUICE, BepiColombo, Psyche, Lucy, Hera, Solar Orbiter ve OSIRIS-APEX JPL Horizons verisiyle gerçek konumlarında;
+  kat edilen ve kalan yörünge, Güneş'e/Dünya'ya uzaklık, sinyal gecikmesi, hız ve görev süresi canlı olarak;
+  tıklanabilir **görev çizelgesi** (yakın geçişler, varışlar, planlanan olaylar)
+- **Ay yüzeyi**: Ay seçiliyken 17 iniş yeri (Apollo, Luna, Chang'e, Chandrayaan-3, SLIM…), denizler ve kraterler
+  gerçek koordinatlarında
 - **Küçük cisimler**: JPL SBDB'den ~86.000 asteroit ve Kuiper kuşağı cismi GPU'da gerçek yörüngelerinde
   (ana kuşak, Truva asteroitleri, Kuiper kuşağı); cüce gezegenler, adlı asteroitler, iyon ve toz kuyruklu
   kuyruklu yıldızlar ('Oumuamua, Borisov gibi yıldızlararası ziyaretçiler dahil)
@@ -61,7 +64,12 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   geçişe tıklayınca gökyüzünde izi ve uydunun kendisi
 - **Takvim**: önümüzdeki 10 yılın Güneş ve Ay tutulmaları (buradan görünürlük, örtülme, saatler; gökyüzünde
   kararan gün ışığı ve bakır renkli Ay ile canlandırma), meteor yağmurları (beklenen sayı, Ay ışığı, radyanttan
-  dağılan kayan yıldızlar) ve gezegen olayları (karşı konum, en büyük uzanım, yakınlaşma)
+  dağılan kayan yıldızlar), gezegen olayları (karşı konum, en büyük uzanım, yakınlaşma) ve **kuyruklu yıldızlar**
+  (JPL'den güncel liste, beklenen parlaklık, buradan en iyi gece; Hale–Bopp, NEOWISE, Tsuchinshan–ATLAS gibi
+  geçmişin büyükleri; gökyüzünde iyon ve toz kuyruklarıyla)
+- **Hatırlatıcılar**: geçiş, tutulma, meteor yağmuru, gezegen olayı ve kuyruklu yıldız için 🔕 ile bildirim
+  (uygulama açıkken) ya da 📅 ile alarmlı takvim dosyası (.ics)
+- **Göğe tut**: telefonda yön sensörü ve pusulayla, telefonu çevirdiğin yöndeki gökyüzü
 
 ### Boyut karşılaştırma
 - Nötron yıldızından VY Canis Majoris'e 28 cisim yan yana gerçek oranlarında; çap ve hacim oranı,
@@ -76,7 +84,8 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`, `?tour=sizes`, `?tour=tonight`
 
 Türkçe / İngilizce arayüz. Telefonda liste ve gökyüzü paneli alttan açılır; uygulama ana ekrana eklenebilir
-(PWA) ve bir kez açıldıktan sonra bağlantı olmadan da çalışır.
+(PWA) ve bir kez açıldıktan sonra bağlantı olmadan da çalışır. **Paylaş** menüsü zamanı, gözlem yerini ve bakış
+yönünü içeren bir bağlantı ya da ekran görüntüsü verir. Zayıf cihazlarda **düşük güç modu** (🔋) kendiliğinden açılır.
 
 ## Çalıştırma
 
@@ -91,8 +100,10 @@ npm run dev
 npm test
 ```
 
-Tutulmaları, gezegen olaylarını, meteor doruklarını ve gökyüzü geometrisini bilinen sonuçlarla karşılaştırır
-(ağ bağlantısı gerekmez). GitHub Actions her gönderimde tür denetimi, derleme ve testleri çalıştırır.
+Tutulmaları, gezegen olaylarını, meteor doruklarını, kuyruklu yıldız konumlarını ve gökyüzü geometrisini bilinen
+sonuçlarla karşılaştırır (ağ bağlantısı gerekmez). GitHub Actions her gönderimde tür denetimi, derleme ve testleri
+çalıştırır; her pazartesi uydu ve kuyruklu yıldız verisini, ayda bir uzay aracı yörüngelerini yenileyip gönderir
+(`.github/workflows/refresh-data.yml`, elle de başlatılabilir).
 
 ## Doğruluk
 
@@ -119,8 +130,9 @@ Diğer veri dosyaları:
 - Galaksiler: `node scripts/build-galaxies.mjs <2mrs.tsv>`
 - Uzay araçları: `node scripts/fetch-spacecraft.mjs` (JPL Horizons API)
 - Küçük cisimler: `node scripts/build-small-bodies.mjs` (JPL SBDB API)
+- Kuyruklu yıldızlar: `node scripts/fetch-comets.mjs` (JPL SBDB API)
 - Yapay uydular: `node scripts/fetch-satellites.mjs` (CelesTrak; uygulama önce canlı veriyi dener, olmazsa bu
-  anlık görüntüyü kullanır, bu yüzden ara sıra yenilenmeli)
+  anlık görüntüyü kullanır; haftalık iş akışı yeniler)
 
 İndirme sorguları her betiğin başındaki açıklamadadır.
 
@@ -147,5 +159,7 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Yapay uydular: [CelesTrak](https://celestrak.org/) GP verisi
 - Messier kataloğu: SEDS Messier verisi ve Wikipedia *Messier object* tablosu
 - Meteor yağmurları: Uluslararası Meteor Örgütü (IMO) takvimi
+- Ay yüzey adları: IAU Gezegen Adlandırma Gazetesi; iniş noktaları görev raporlarından
+- Kuyruklu yıldızlar: [JPL SBDB](https://ssd.jpl.nasa.gov/tools/sbdb_query.html); ünlülerin parlaklığı gözlenen en yüksek değere göre ayarlanmıştır
 - Messier fotoğrafları: Wikipedia sayfa özetleri üzerinden Wikimedia Commons (lisanslar görsele göre değişir; her görsel kaynağına bağlanır)
 - `src/vendor/drei-html.js`: @react-three/drei `Html` bileşeninin küçük bir düzeltmeyle kopyası (MIT)
