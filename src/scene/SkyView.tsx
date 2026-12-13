@@ -21,6 +21,7 @@ import { solarLongitude } from '../lib/events'
 import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
+import { arCamera } from '../lib/arCamera'
 import { bortleClass } from '../lib/bortle'
 import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
 
@@ -288,6 +289,51 @@ const AIR: Record<SkyWorld, { zen: Rgb; hor: Rgb; halo: Rgb; twi: Rgb; away: Rgb
   titan: { zen: [0.1, 0.05, 0.012], hor: [0.2, 0.105, 0.03], halo: [0.35, 0.2, 0.06], twi: [0.12, 0.055, 0.015], away: [0.05, 0.025, 0.008], night: [0.012, 0.007, 0.003], air: 0.75, ground: ['#0a0703', '#3a2814'] },
 }
 
+/** Kamera görüntüsü arka plandaysa kubbe ve yer çizilmez: yıldızlar görüntünün üzerine biner */
+const camBackdrop = () => !!arCamera.video && useStore.getState().skyCam
+
+/**
+ * "Göğe tut" modunda arka kameranın canlı görüntüsü sahnenin arka planı olur.
+ * Görüntü ekranı kaplayacak biçimde kırpılır (CSS'teki object-fit: cover gibi);
+ * görüş açısı tipik bir telefon kamerasınınkine ayarlanır ki yıldızlar gerçek yerlerine otursun.
+ */
+function CameraBackdrop() {
+  const on = useStore((s) => s.skyCam)
+  const { scene, size } = useThree()
+  const tex = useRef<THREE.VideoTexture | null>(null)
+  useEffect(() => {
+    if (!on || !arCamera.video) return
+    const t = new THREE.VideoTexture(arCamera.video)
+    t.colorSpace = THREE.SRGBColorSpace
+    tex.current = t
+    const prev = scene.background
+    scene.background = t
+    const prevFov = skyLook.fov
+    skyLook.fov = 62
+    return () => {
+      scene.background = prev
+      t.dispose()
+      tex.current = null
+      skyLook.fov = prevFov
+    }
+  }, [on, scene])
+  useFrame(() => {
+    const t = tex.current
+    const v = arCamera.video
+    if (!t || !v || !v.videoWidth) return
+    const va = v.videoWidth / v.videoHeight
+    const sa = size.width / size.height
+    if (sa < va) {
+      t.repeat.set(sa / va, 1)
+      t.offset.set((1 - sa / va) / 2, 0)
+    } else {
+      t.repeat.set(1, va / sa)
+      t.offset.set(0, (1 - va / sa) / 2)
+    }
+  })
+  return null
+}
+
 function SkyDome() {
   const uniforms = useMemo(
     () => ({
@@ -298,7 +344,9 @@ function SkyDome() {
     [],
   )
   const mat = useRef<THREE.ShaderMaterial>(null!)
+  const mesh = useRef<THREE.Mesh>(null!)
   useFrame(() => {
+    mesh.current.visible = !camBackdrop()
     const u = mat.current.uniforms
     u.uSun.value.copy(skyNow.sun)
     u.uUp.value.copy(skyNow.frame.up)
@@ -317,7 +365,7 @@ function SkyDome() {
     u.uAir.value = a.air
   })
   return (
-    <mesh renderOrder={-10} frustumCulled={false}>
+    <mesh ref={mesh} renderOrder={-10} frustumCulled={false}>
       <sphereGeometry args={[DOME_R, 48, 32]} />
       <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={domeVertex} fragmentShader={domeFragment} side={THREE.BackSide} depthWrite={false} />
     </mesh>
@@ -336,6 +384,7 @@ function Ground() {
   const night = useMemo(() => new THREE.Color(), [])
   const day = useMemo(() => new THREE.Color(), [])
   useFrame(() => {
+    mesh.current.visible = !camBackdrop()
     mesh.current.quaternion.setFromUnitVectors(Y, skyNow.frame.up)
     const [n, d] = AIR[skyNow.world].ground
     night.set(n)
@@ -398,6 +447,8 @@ const starVisibility = () => {
   // Ay'da hava yok: yıldızlar gündüz de görünür. Titan'da pus hiçbirini geçirmez.
   if (skyNow.world === 'moon') return 1
   if (skyNow.world === 'titan') return 0
+  // Kamera görüntüsü üzerinde yıldızlar gündüz de işaretlenir: "orada ne var" sorusunun yanıtı
+  if (camBackdrop()) return 0.9
   return Math.max(1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.25, -0.03), 1 - THREE.MathUtils.smoothstep(skyNow.light, 0.05, 0.3))
 }
 
@@ -1204,6 +1255,7 @@ export function SkyView() {
     <>
       <SkyClock />
       <SkyCamera />
+      <CameraBackdrop />
       <SkyDome />
       <NightOnly>
         <MilkyWay outside={false} limit={earth ? bortleClass(bortle).nelm : 7.6} />

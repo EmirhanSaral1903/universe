@@ -107,6 +107,9 @@ interface State {
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
   setSkyAR: (on: boolean) => void
+  /** "Göğe tut" modunda arka kameranın canlı görüntüsü gökyüzünün arkasında */
+  skyCam: boolean
+  setSkyCam: (on: boolean) => void
   /** Düşük güç modu: tek piksel yoğunluğu, ışıma (bloom) ve kenar yumuşatma kapalı */
   lowPower: boolean
   /** Kare hızı düştüğü için kendiliğinden açıldı mı */
@@ -183,7 +186,7 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, skyAR: false, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
+            mode, skyAR: false, skyCam: false, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
@@ -206,7 +209,9 @@ export const useStore = create<State>((set) => ({
   setStarYears: (starYears) => set({ starYears }),
   setSkyPass: (skyPass) => set({ skyPass }),
   skyAR: false,
-  setSkyAR: (skyAR) => set({ skyAR }),
+  setSkyAR: (skyAR) => set(skyAR ? { skyAR } : { skyAR, skyCam: false }),
+  skyCam: false,
+  setSkyCam: (skyCam) => set({ skyCam }),
   lowPower: localStorage.getItem('lowPower') === '1',
   lowPowerAuto: false,
   setLowPower: (lowPower, auto = false) => {
@@ -241,7 +246,7 @@ export const useStore = create<State>((set) => ({
       const lat = skySite({ ...s, skyWorld, worldPlace }).lat
       skyLook.target = { az: lat < 0 ? 0 : 180, alt: 25 }
       // Başka dünyada Dünya'ya özgü seçimler (uydu geçişi, meteor, kuyruklu yıldız) kapanır
-      return { skyWorld, worldPlace, ...(skyWorld !== 'earth' ? { skyPass: null, skyMeteor: null, skyComet: null, skyAR: false } : {}) }
+      return { skyWorld, worldPlace, ...(skyWorld !== 'earth' ? { skyPass: null, skyMeteor: null, skyComet: null } : {}) }
     }),
   selectedStar: null,
   selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),

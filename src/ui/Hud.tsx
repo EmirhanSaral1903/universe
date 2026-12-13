@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { cameraSupported, startCamera, stopCamera } from '../lib/arCamera'
 import { createPortal } from 'react-dom'
 import { BODIES, BODY_MAP } from '../data/bodies'
 import { FEATURED_SATS, isSatellite } from '../data/satellites'
@@ -16,7 +17,9 @@ function ARButton() {
   const t = useT()
   const skyAR = useStore((s) => s.skyAR)
   const setSkyAR = useStore((s) => s.setSkyAR)
-  const [status, setStatus] = useState<'wait' | 'ok' | 'fail' | null>(null)
+  const [status, setStatus] = useState<'wait' | 'ok' | 'fail' | 'camFail' | null>(null)
+  const skyCam = useStore((s) => s.skyCam)
+  const setSkyCam = useStore((s) => s.setSkyCam)
   const [supported] = useState(deviceSkySupported)
 
   useEffect(() => {
@@ -40,8 +43,14 @@ function ARButton() {
     return () => clearInterval(h)
   }, [skyAR])
 
+  // Kamera durumu: kapandığında akış durdurulur
   useEffect(() => {
-    if (status !== 'ok' && status !== 'fail') return
+    if (!skyCam) stopCamera()
+  }, [skyCam])
+  useEffect(() => () => stopCamera(), [])
+
+  useEffect(() => {
+    if (status !== 'ok' && status !== 'fail' && status !== 'camFail') return
     const h = setTimeout(() => {
       setStatus(null)
       if (status === 'fail') setSkyAR(false)
@@ -52,18 +61,35 @@ function ARButton() {
   if (!supported) return null
   const toggle = async () => {
     if (skyAR) return setSkyAR(false)
-    if (await startDeviceSky()) setSkyAR(true)
-    else setStatus('fail')
+    // Kamera izni de aynı dokunuşla istenir (tarayıcılar kullanıcı hareketi bekler)
+    const [sensor, cam] = await Promise.all([startDeviceSky(), cameraSupported() ? startCamera() : Promise.resolve(false)])
+    if (sensor) {
+      setSkyAR(true)
+      setSkyCam(cam)
+    } else {
+      stopCamera()
+      setStatus('fail')
+    }
+  }
+  const toggleCam = async () => {
+    if (skyCam) return setSkyCam(false)
+    if (await startCamera()) setSkyCam(true)
+    else setStatus('camFail')
   }
   return (
     <>
       <button className={skyAR ? 'on' : ''} onClick={toggle} title={t('arHint')}>
         {t('arButton')}
       </button>
+      {skyAR && cameraSupported() && (
+        <button className={skyCam ? 'on' : ''} onClick={toggleCam} title={t('arCamHint')} aria-label={t('arCamHint')} aria-pressed={skyCam}>
+          {t('arCam')}
+        </button>
+      )}
       {/* Araç çubuğu bulanıklık filtresi yüzünden kendi içinde konumlanır: durum yazısı dışarıya taşınır */}
       {status &&
         createPortal(
-          <div className="panel ar-status" role="status">{t(status === 'wait' ? 'arWait' : status === 'ok' ? 'arOk' : 'arFail')}</div>,
+          <div className="panel ar-status" role="status">{t(status === 'wait' ? 'arWait' : status === 'ok' ? 'arOk' : status === 'camFail' ? 'arCamFail' : 'arFail')}</div>,
           document.querySelector('.app') ?? document.body,
         )}
     </>
