@@ -1,6 +1,13 @@
 import { Vector3 } from 'three'
 import { AU_KM, dateToJD, eclToScene, heliocentric } from '../lib/orbit'
 import { BODY_MAP, type L } from './bodies'
+import { isSmallBody, smallBodyHelioAU } from './smallBodies'
+
+/** Görev çizelgesindeki olay: tarih 'YYYY-MM-DD' ya da yalnızca ay biliniyorsa 'YYYY-MM' */
+export interface Milestone {
+  date: string
+  text: L
+}
 
 export interface Spacecraft {
   id: string
@@ -13,6 +20,7 @@ export interface Spacecraft {
   /** Görev durumu */
   status: L
   facts: { tr: string[]; en: string[] }
+  milestones?: Milestone[]
 }
 
 const s = (tr: string, en: string): L => ({ tr, en })
@@ -42,6 +50,12 @@ export const SPACECRAFT: Spacecraft[] = [
         'A radio signal takes about a full day to reach it.',
       ],
     },
+    milestones: [
+      { date: '1979-03-05', text: s('Jüpiter yakın geçişi', 'Jupiter flyby') },
+      { date: '1980-11-12', text: s('Satürn ve Titan yakın geçişi', 'Saturn and Titan flyby') },
+      { date: '1990-02-14', text: s('“Soluk Mavi Nokta” fotoğrafı', '“Pale Blue Dot” photo') },
+      { date: '2012-08-25', text: s('Heliopozu geçerek yıldızlararası uzaya girdi', 'Crossed the heliopause into interstellar space') },
+    ],
   },
   {
     id: 'voyager2',
@@ -59,6 +73,13 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Gezegenlerin 176 yılda bir gelen dizilişinden yararlanan “Büyük Tur” yörüngesini izledi.', 'Uranüs’te 10, Neptün’de 6 yeni uydu keşfetti.'],
       en: ['It followed the “Grand Tour” trajectory, using a planetary alignment that recurs every 176 years.', 'It discovered 10 new moons at Uranus and 6 at Neptune.'],
     },
+    milestones: [
+      { date: '1979-07-09', text: s('Jüpiter yakın geçişi', 'Jupiter flyby') },
+      { date: '1981-08-25', text: s('Satürn yakın geçişi', 'Saturn flyby') },
+      { date: '1986-01-24', text: s('Uranüs yakın geçişi (tek ziyaret)', 'Uranus flyby (the only visit)') },
+      { date: '1989-08-25', text: s('Neptün yakın geçişi (tek ziyaret)', 'Neptune flyby (the only visit)') },
+      { date: '2018-11-05', text: s('Yıldızlararası uzaya girdi', 'Entered interstellar space') },
+    ],
   },
   {
     id: 'pioneer10',
@@ -76,6 +97,10 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Üzerindeki plaket, olası bir uygarlığa insanları ve Dünya’nın yerini anlatan bir çizim taşır.'],
       en: ['It carries a plaque with a drawing of humans and the location of Earth for any civilization that finds it.'],
     },
+    milestones: [
+      { date: '1973-12-03', text: s('Jüpiter’e ilk yakın geçiş', 'First flyby of Jupiter') },
+      { date: '2003-01-23', text: s('Son sinyal alındı', 'Last signal received') },
+    ],
   },
   {
     id: 'pioneer11',
@@ -93,6 +118,11 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Satürn’ün F halkasını ve yeni bir uydusunu keşfetti.'],
       en: ['It discovered Saturn’s F ring and a new moon.'],
     },
+    milestones: [
+      { date: '1974-12-02', text: s('Jüpiter yakın geçişi', 'Jupiter flyby') },
+      { date: '1979-09-01', text: s('Satürn’e ilk yakın geçiş', 'First flyby of Saturn') },
+      { date: '1995-09-30', text: s('Son iletişim', 'Last contact') },
+    ],
   },
   {
     id: 'newhorizons',
@@ -110,6 +140,11 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Fırlatıldığında Dünya’dan ayrılan en hızlı araçtı: Ay’ın yörüngesini 9 saatte geçti.', 'Plüton’un keşfedicisi Clyde Tombaugh’un küllerinin bir kısmını taşıyor.'],
       en: ['At launch it was the fastest spacecraft to leave Earth, passing the Moon’s orbit in 9 hours.', 'It carries some of the ashes of Clyde Tombaugh, who discovered Pluto.'],
     },
+    milestones: [
+      { date: '2007-02-28', text: s('Jüpiter’den kütleçekim desteği', 'Jupiter gravity assist') },
+      { date: '2015-07-14', text: s('Plüton yakın geçişi', 'Pluto flyby') },
+      { date: '2019-01-01', text: s('Arrokoth yakın geçişi: incelenen en uzak cisim', 'Arrokoth flyby: the most distant object ever explored') },
+    ],
   },
   {
     id: 'parker',
@@ -127,6 +162,11 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Saniyede ~190 km ile insan yapımı en hızlı nesnedir.', 'Görsel ölçekte Güneş büyütüldüğü için, en yakın geçişlerde işareti Güneş’in yüzeyinde durur.'],
       en: ['At ~190 km/s it is the fastest human-made object.', 'Because the Sun is enlarged in the visual scale, its marker sits on the Sun’s surface at closest approach.'],
     },
+    milestones: [
+      { date: '2018-10-03', text: s('İlk Venüs yakın geçişi', 'First Venus flyby') },
+      { date: '2021-04-28', text: s('Güneş’in koronasına giren ilk araç', 'First spacecraft to fly through the Sun’s corona') },
+      { date: '2024-12-24', text: s('Güneş’e en yakın geçiş: 6,1 milyon km, ~192 km/s', 'Closest approach to the Sun: 6.1 million km, ~192 km/s') },
+    ],
   },
   {
     id: 'europaclipper',
@@ -144,6 +184,12 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['NASA’nın gezegen görevleri için yaptığı en büyük araç: güneş panelleri açıkken bir basketbol sahası genişliğinde.'],
       en: ['NASA’s largest planetary spacecraft: with its solar arrays deployed it is as wide as a basketball court.'],
     },
+    milestones: [
+      { date: '2025-03-01', text: s('Mars’tan kütleçekim desteği', 'Mars gravity assist') },
+      { date: '2026-12', text: s('Dünya’dan kütleçekim desteği', 'Earth gravity assist') },
+      { date: '2030-04', text: s('Jüpiter yörüngesine giriş (plan)', 'Jupiter orbit insertion (planned)') },
+      { date: '2031', text: s('Europa’ya yakın geçişler başlıyor (plan)', 'Europa flybys begin (planned)') },
+    ],
   },
   {
     id: 'jwst',
@@ -161,6 +207,192 @@ export const SPACECRAFT: Spacecraft[] = [
       tr: ['Tenis kortu büyüklüğündeki güneş kalkanı, aynayı −230 °C’ye kadar soğuk tutar.', 'Görsel ölçekte Dünya’ya olan uzaklığı, uyduların uzaklıkları gibi sıkıştırılmıştır.'],
       en: ['Its tennis-court-sized sunshield keeps the mirror as cold as −230 °C.', 'In the visual scale its distance from Earth is compressed, like the moons’ distances.'],
     },
+    milestones: [
+      { date: '2022-01-24', text: s('L2 noktasına vardı', 'Arrived at L2') },
+      { date: '2022-07-12', text: s('İlk renkli görüntüler yayımlandı', 'First full-color images released') },
+    ],
+  },
+  {
+    id: 'juno',
+    name: s('Juno', 'Juno'),
+    type: s('Jüpiter yörünge aracı', 'Jupiter orbiter'),
+    color: '#ffcf8a',
+    launch: '2011-08-05',
+    agency: 'NASA',
+    description: s(
+      'Jüpiter’in kutuplarının üzerinden geçen uzun, eliptik bir yörüngede gezegenin iç yapısını, manyetik alanını ve kutup ışıklarını inceliyor. Güneş paneliyle bu kadar uzağa giden ilk araç.',
+      'From a long, elliptical orbit passing over Jupiter’s poles it studies the planet’s interior, magnetic field and auroras. The first solar-powered spacecraft to travel this far.',
+    ),
+    status: s('Jüpiter yörüngesinde', 'In orbit around Jupiter'),
+    facts: {
+      tr: ['Jüpiter’in kutuplarında Dünya büyüklüğünde siklon kümeleri keşfetti.', 'Görevin uzatılmış bölümünde Ganymede, Europa ve Io’ya yakın geçişler yaptı.'],
+      en: ['It discovered clusters of Earth-sized cyclones at Jupiter’s poles.', 'In its extended mission it flew close to Ganymede, Europa and Io.'],
+    },
+    milestones: [
+      { date: '2013-10-09', text: s('Dünya’dan kütleçekim desteği', 'Earth gravity assist') },
+      { date: '2016-07-04', text: s('Jüpiter yörüngesine giriş', 'Jupiter orbit insertion') },
+      { date: '2021-06-07', text: s('Ganymede yakın geçişi', 'Ganymede flyby') },
+      { date: '2022-09-29', text: s('Europa yakın geçişi', 'Europa flyby') },
+      { date: '2023-12-30', text: s('Io’ya 1.500 km’den yakın geçiş', 'Io flyby at 1,500 km') },
+    ],
+  },
+  {
+    id: 'juice',
+    name: s('JUICE', 'JUICE'),
+    type: s('Jüpiter ve buzlu uydular kâşifi', 'Jupiter icy moons explorer'),
+    color: '#9fb8ff',
+    launch: '2023-04-14',
+    agency: 'ESA',
+    description: s(
+      'Avrupa’nın Jüpiter görevi. Ganymede, Callisto ve Europa’nın buz kabukları altındaki okyanusları araştıracak; sonunda Ganymede’nin yörüngesine girerek başka bir gezegenin uydusunun yörüngesine giren ilk araç olacak.',
+      'Europe’s Jupiter mission. It will investigate the oceans beneath the ice shells of Ganymede, Callisto and Europa, and finally enter orbit around Ganymede — the first spacecraft to orbit another planet’s moon.',
+    ),
+    status: s('Jüpiter yolunda; kütleçekim destekli dolaşım sürüyor', 'En route to Jupiter on a series of gravity assists'),
+    facts: {
+      tr: ['Ay ve Dünya’dan art arda kütleçekim desteği alan ilk araç oldu (Ağustos 2024).', 'Güneş panelleri 85 m²: Jüpiter’de güneş ışığı Dünya’dakinin yalnızca 1/25’i.'],
+      en: ['It was the first spacecraft to use back-to-back Moon and Earth gravity assists (August 2024).', 'Its solar arrays cover 85 m²: sunlight at Jupiter is only 1/25 of that at Earth.'],
+    },
+    milestones: [
+      { date: '2024-08-20', text: s('Ay ve Dünya’dan art arda kütleçekim desteği', 'Back-to-back lunar–Earth flyby') },
+      { date: '2025-08-31', text: s('Venüs’ten kütleçekim desteği', 'Venus gravity assist') },
+      { date: '2026-09', text: s('Dünya’dan kütleçekim desteği', 'Earth gravity assist') },
+      { date: '2029-01', text: s('Son Dünya yakın geçişi', 'Final Earth flyby') },
+      { date: '2031-07', text: s('Jüpiter’e varış (plan)', 'Jupiter arrival (planned)') },
+      { date: '2034-12', text: s('Ganymede yörüngesine giriş (plan)', 'Ganymede orbit insertion (planned)') },
+    ],
+  },
+  {
+    id: 'bepicolombo',
+    name: s('BepiColombo', 'BepiColombo'),
+    type: s('Merkür görevi', 'Mercury mission'),
+    color: '#c7a4ff',
+    launch: '2018-10-20',
+    agency: 'ESA / JAXA',
+    description: s(
+      'Avrupa ve Japonya’nın ortak görevi: iki ayrı yörünge aracı birlikte yolculuk ediyor ve Merkür’e varınca ayrılacak. Güneş’e yakın bir gezegene yavaşlayarak varmak, Plüton’a gitmekten daha çok yakıt ister; bu yüzden yolculuk dokuz gezegen yakın geçişi sürdü.',
+      'A joint European–Japanese mission: two orbiters travel stacked together and will separate at Mercury. Slowing down to reach a planet so close to the Sun takes more energy than going to Pluto, so the trip used nine planetary flybys.',
+    ),
+    status: s('Merkür yörüngesine giriyor', 'Arriving in orbit around Mercury'),
+    facts: {
+      tr: ['Merkür’e 6 kez yakın geçiş yaptı; Merkür’ün kutuplarını yakından gören ilk araç oldu.', 'Merkür’ün yörüngesindeki ikinci görev; ilki NASA’nın MESSENGER’ıydı.'],
+      en: ['It made six Mercury flybys and was the first to see Mercury’s poles up close.', 'The second mission to orbit Mercury, after NASA’s MESSENGER.'],
+    },
+    milestones: [
+      { date: '2020-04-10', text: s('Dünya’dan kütleçekim desteği', 'Earth flyby') },
+      { date: '2021-10-01', text: s('İlk Merkür yakın geçişi', 'First Mercury flyby') },
+      { date: '2025-01-08', text: s('Altıncı ve son Merkür yakın geçişi', 'Sixth and final Mercury flyby') },
+      { date: '2026-11', text: s('Merkür yörüngesine varış (plan)', 'Mercury orbit arrival (planned)') },
+    ],
+  },
+  {
+    id: 'psyche',
+    name: s('Psyche', 'Psyche'),
+    type: s('Asteroit görevi', 'Asteroid mission'),
+    color: '#e6c3a0',
+    launch: '2023-10-13',
+    agency: 'NASA',
+    description: s(
+      'Büyük bölümü metal olabilecek 16 Psyche asteroidine gidiyor: bir gezegen çekirdeğinin açığa çıkmış kalıntısı olabilir. Elektrikli (Hall etkili) iticilerle yol alıyor.',
+      'Heading to the asteroid 16 Psyche, which may be largely metal — possibly the exposed core of a planetesimal. It travels on electric (Hall-effect) thrusters.',
+    ),
+    status: s('Psyche asteroidine yolda', 'En route to asteroid Psyche'),
+    facts: {
+      tr: ['Taşıdığı DSOC deneyi, Mars’tan uzak mesafelerden lazerle veri göndermeyi denedi.', 'Varışında Psyche’nin yörüngesinde 26 ay kalacak.'],
+      en: ['Its DSOC experiment tested laser data links from beyond Mars’ distance.', 'It will orbit Psyche for 26 months after arrival.'],
+    },
+    milestones: [
+      { date: '2026-05', text: s('Mars’tan kütleçekim desteği', 'Mars gravity assist') },
+      { date: '2029-08', text: s('Psyche asteroidine varış (plan)', 'Arrival at Psyche (planned)') },
+    ],
+  },
+  {
+    id: 'lucy',
+    name: s('Lucy', 'Lucy'),
+    type: s('Truva asteroitleri görevi', 'Trojan asteroids mission'),
+    color: '#ffe17a',
+    launch: '2021-10-16',
+    agency: 'NASA',
+    description: s(
+      'Jüpiter’in yörüngesini önden ve arkadan izleyen Truva asteroitlerini ziyaret eden ilk görev. Bu cisimler gezegenleri oluşturan malzemenin “fosilleri” sayılıyor; adını insan atası fosili Lucy’den alıyor.',
+      'The first mission to the Trojan asteroids, which lead and trail Jupiter in its orbit. They are thought of as “fossils” of planet formation — hence the name, after the Lucy hominin fossil.',
+    ),
+    status: s('Truva asteroitlerine yolda', 'En route to the Trojans'),
+    facts: {
+      tr: ['İlk hedefi Dinkinesh’in yanında küçük bir uydu (Selam) keşfetti.', 'Rekor sayıda farklı asteroidi ziyaret edecek.'],
+      en: ['At its first target, Dinkinesh, it discovered a tiny moon (Selam).', 'It will visit a record number of different asteroids.'],
+    },
+    milestones: [
+      { date: '2023-11-01', text: s('Dinkinesh yakın geçişi', 'Dinkinesh flyby') },
+      { date: '2025-04-20', text: s('Donaldjohanson yakın geçişi', 'Donaldjohanson flyby') },
+      { date: '2027-08', text: s('İlk Truva asteroidi: Eurybates (plan)', 'First Trojan: Eurybates (planned)') },
+      { date: '2033-03', text: s('Patroclus–Menoetius ikilisi (plan)', 'Patroclus–Menoetius binary (planned)') },
+    ],
+  },
+  {
+    id: 'hera',
+    name: s('Hera', 'Hera'),
+    type: s('Gezegen savunması görevi', 'Planetary defense mission'),
+    color: '#8af0e0',
+    launch: '2024-10-07',
+    agency: 'ESA',
+    description: s(
+      'NASA’nın DART aracının 2022’de çarptığı Didymos–Dimorphos ikili asteroidine gidiyor. Çarpmanın Dimorphos’u nasıl değiştirdiğini ölçerek, Dünya’ya yönelen bir asteroidin yolunun nasıl saptırılabileceğini öğrenmemizi sağlayacak.',
+      'Heading to the Didymos–Dimorphos binary asteroid that NASA’s DART struck in 2022. By measuring how the impact changed Dimorphos, it will show how an Earth-bound asteroid could be deflected.',
+    ),
+    status: s('Didymos’a varıyor', 'Arriving at Didymos'),
+    facts: {
+      tr: ['Mars yakın geçişinde küçük uydu Deimos’u yakından görüntüledi.', 'Yanında iki küçük CubeSat (Milani ve Juventas) taşıyor.'],
+      en: ['During its Mars flyby it imaged the small moon Deimos up close.', 'It carries two small CubeSats, Milani and Juventas.'],
+    },
+    milestones: [
+      { date: '2025-03-12', text: s('Mars ve Deimos yakın geçişi', 'Mars and Deimos flyby') },
+      { date: '2026-12', text: s('Didymos’a varış (plan)', 'Arrival at Didymos (planned)') },
+    ],
+  },
+  {
+    id: 'solarorbiter',
+    name: s('Solar Orbiter', 'Solar Orbiter'),
+    type: s('Güneş gözlemevi', 'Solar observatory'),
+    color: '#ffb36b',
+    launch: '2020-02-10',
+    agency: 'ESA / NASA',
+    description: s(
+      'Güneş’e Merkür’ün yörüngesinin içine kadar yaklaşıp yüzeyini yakından fotoğraflıyor. Venüs yakın geçişleriyle yörüngesini giderek eğiyor ve Güneş’in kutuplarını görebilen ilk araç oldu.',
+      'It swoops inside Mercury’s orbit to image the Sun up close. Venus flybys tilt its orbit step by step, and it became the first spacecraft to see the Sun’s poles.',
+    ),
+    status: s('Güneş çevresinde, yörünge eğikliği artıyor', 'Orbiting the Sun with increasing inclination'),
+    facts: {
+      tr: ['Güneş yüzeyinde “kamp ateşi” adı verilen küçük patlamaları keşfetti.', 'Isı kalkanı 500 °C’ye kadar ısınıyor.'],
+      en: ['It discovered tiny flares on the Sun nicknamed “campfires”.', 'Its heat shield reaches about 500 °C.'],
+    },
+    milestones: [
+      { date: '2022-03-26', text: s('İlk yakın günberi: 0,32 AU', 'First close perihelion: 0.32 AU') },
+      { date: '2025-02-18', text: s('Venüs geçişiyle yörünge 17°’ye eğildi', 'Venus flyby tilts orbit to 17°') },
+      { date: '2025-06', text: s('Güneş’in kutbunun ilk görüntüleri', 'First images of the Sun’s pole') },
+    ],
+  },
+  {
+    id: 'osirisapex',
+    name: s('OSIRIS-APEX', 'OSIRIS-APEX'),
+    type: s('Asteroit örnek getirme ve kâşif', 'Asteroid sample return and explorer'),
+    color: '#ff9fb2',
+    launch: '2016-09-08',
+    agency: 'NASA',
+    description: s(
+      'OSIRIS-REx adıyla Bennu asteroidinden 121 g örnek alıp 2023’te Dünya’ya bıraktı. Şimdi OSIRIS-APEX adıyla, 2029’da Dünya’nın çok yakınından geçecek olan Apophis asteroidine gidiyor.',
+      'As OSIRIS-REx it collected 121 g of samples from asteroid Bennu and dropped them off at Earth in 2023. Renamed OSIRIS-APEX, it is now headed for Apophis, which will pass very close to Earth in 2029.',
+    ),
+    status: s('Apophis’e yolda', 'En route to Apophis'),
+    facts: {
+      tr: ['Bennu örneklerinde su içeren mineraller ve amino asitler bulundu.', 'Apophis 13 Nisan 2029’da yerdurağan uydulardan daha yakından geçecek.'],
+      en: ['Bennu samples contain water-bearing minerals and amino acids.', 'On 13 April 2029 Apophis will pass closer than geostationary satellites.'],
+    },
+    milestones: [
+      { date: '2018-12-03', text: s('Bennu’ya varış', 'Arrival at Bennu') },
+      { date: '2020-10-20', text: s('Bennu’dan örnek alındı', 'Sample collected from Bennu') },
+      { date: '2023-09-24', text: s('Örnek kapsülü Utah’a indi', 'Sample capsule landed in Utah') },
+      { date: '2029-04', text: s('Apophis’e varış (plan)', 'Arrival at Apophis (planned)') },
+    ],
   },
 ]
 
@@ -170,6 +402,8 @@ export const isSpacecraft = (id: string | null): id is string => id != null && i
 interface Track {
   center: 'sun' | 'earth'
   unit: 'au' | 'km'
+  /** Son örnekten sonra: düz devam, gizle ya da bir cismin yörüngesinde kal */
+  after?: string
   /** [başlangıç JD, adım (gün), düz konum dizisi] */
   segments: [number, number, number[]][]
 }
@@ -197,6 +431,7 @@ function rawAt(t: Track, jd: number, out: number[]) {
     const end = jd0 + (n - 1) * dt
     const last = s === t.segments.length - 1
     if (jd > end && !last) continue
+    if (jd > end && t.after && t.after !== 'linear') return null
     // Son örnekten sonra: son hızla doğrusal devam (kaçış yörüngeleri neredeyse düz)
     let f = (jd - jd0) / dt
     let i = Math.min(Math.floor(f), n - 2)
@@ -212,10 +447,33 @@ const raw = [0, 0, 0]
 /** Aracın Güneş merkezli konumu (AU, sahne eksenleri); fırlatma öncesi null */
 export function spacecraftHelioAU(id: string, jd: number, out = new Vector3()) {
   const t = tracks?.[id]
-  if (!t || !rawAt(t, jd, raw)) return null
+  if (!t) return null
+  if (!rawAt(t, jd, raw)) {
+    // Kapsamın sonunda bir cismin yörüngesine girmiş araç: o cisme son göreli konumuyla eşlik eder
+    const body = t.after
+    const endJd = trackEnd(t)
+    if (!body || body === 'hide' || body === 'linear' || jd <= endJd || !rawAt(t, endJd, raw)) return null
+    const last = eclToScene(raw[0], raw[1], raw[2], tmp2)
+    const at = (j: number, o: Vector3) => (isSmallBody(body) ? smallBodyHelioAU(body, j, o) : heliocentric(BODY_MAP[body].elements!, j, o))
+    at(endJd, earth)
+    last.sub(earth)
+    return at(jd, out).add(last)
+  }
   if (t.center === 'sun') return eclToScene(raw[0], raw[1], raw[2], out)
   heliocentric(BODY_MAP.earth.elements!, jd, earth)
   return out.copy(earth).add(eclToScene(raw[0] / AU_KM, raw[1] / AU_KM, raw[2] / AU_KM, tmp))
+}
+
+function trackEnd(t: Track) {
+  const [jd0, dt, p] = t.segments[t.segments.length - 1]
+  return jd0 + (p.length / 3 - 1) * dt
+}
+const tmp2 = new Vector3()
+
+/** Örneklerin bittiği an (yörünge tahmininin sonu) */
+export function spacecraftEnd(id: string) {
+  const t = tracks?.[id]
+  return t ? { jd: trackEnd(t), after: t.after ?? 'linear' } : null
 }
 
 /** Dünya merkezli araçlar (JWST) için Dünya'ya göre konum (km, sahne eksenleri) */

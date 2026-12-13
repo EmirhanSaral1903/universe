@@ -57,6 +57,9 @@ function markerTexture() {
   return t
 }
 
+// İç Güneş Sistemi'nde dolanan araçların yolları birbirine karışır: yalnızca araç seçiliyken çizilir
+const QUIET_PATHS = new Set(['parker', 'europaclipper', 'juno', 'juice', 'bepicolombo', 'psyche', 'lucy', 'hera', 'solarorbiter', 'osirisapex'])
+
 function Trajectory({ c, active }: { c: Spacecraft; active: boolean }) {
   const path = useMemo(() => spacecraftPath(c.id)!, [c])
   const geoCenter = path.center === 'earth'
@@ -144,7 +147,7 @@ function Craft({ c, texture }: { c: Spacecraft; texture: THREE.Texture }) {
   return (
     <>
       {/* JWST'nin Dünya merkezli yolu her yıl Dünya'nın çevresinde bir tur attığından çizgi yerine yalnızca konumu gösterilir */}
-      {showOrbits && c.id !== 'jwst' && <Trajectory c={c} active={active} />}
+      {showOrbits && c.id !== 'jwst' && (active || !QUIET_PATHS.has(c.id)) && <Trajectory c={c} active={active} />}
       <group ref={group}>
         <sprite scale={active ? 0.026 : 0.02} renderOrder={6}>
           <spriteMaterial map={texture} color={c.color} sizeAttenuation={false} depthTest={false} depthWrite={false} transparent toneMapped={false} />

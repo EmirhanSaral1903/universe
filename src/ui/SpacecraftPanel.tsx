@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Vector3 } from 'three'
 import { BODY_MAP, type Lang } from '../data/bodies'
-import { SPACECRAFT_MAP, launchJD, spacecraftHelioAU } from '../data/spacecraft'
+import { SPACECRAFT_MAP, launchJD, spacecraftEnd, spacecraftHelioAU, type Milestone } from '../data/spacecraft'
 import { useT } from '../i18n'
-import { AU_KM, heliocentric, jdToDate } from '../lib/orbit'
+import { AU_KM, dateToJD, heliocentric, jdToDate } from '../lib/orbit'
 import { clock, useStore } from '../store'
 
 function useFmt(lang: Lang) {
@@ -90,9 +90,16 @@ export function SpacecraftPanel({ id }: { id: string }) {
         </div>
       </header>
       <p className="desc">{c.description[lang]}</p>
-      {!now && (
+      {!now && jd < launchJD(c) && (
         <p className="desc muted">
           {t('craftNotLaunched')} ({jdToDate(launchJD(c)).getUTCFullYear()})
+        </p>
+      )}
+      {!now && jd >= launchJD(c) && (
+        <p className="desc muted">
+          {lang === 'tr'
+            ? `Yayımlanmış yörünge tahmini ${jdToDate(spacecraftEnd(id)?.jd ?? jd).toLocaleDateString(loc, { month: 'long', year: 'numeric' })} tarihinde bitiyor.`
+            : `The published trajectory ends in ${jdToDate(spacecraftEnd(id)?.jd ?? jd).toLocaleDateString(loc, { month: 'long', year: 'numeric' })}.`}
         </p>
       )}
       <dl className="stats">
@@ -109,6 +116,47 @@ export function SpacecraftPanel({ id }: { id: string }) {
           {c.facts[lang].map((f) => <li key={f}>{f}</li>)}
         </ul>
       </section>
+      {c.milestones && <Timeline items={c.milestones} launch={c.launch} jd={jd} />}
     </aside>
+  )
+}
+
+const msJD = (d: string) => dateToJD(new Date((d.length === 4 ? d + '-07-01' : d.length === 7 ? d + '-15' : d) + 'T12:00:00Z'))
+
+/** Görev çizelgesi: geçmiş olaylar soluk, simülasyon tarihi araya işaretlenir; tıklayınca saat o güne gider */
+function Timeline({ items, launch, jd }: { items: Milestone[]; launch: string; jd: number }) {
+  const lang = useStore((s) => s.lang)
+  const tr = lang === 'tr'
+  const loc = tr ? 'tr-TR' : 'en-US'
+  const all: Milestone[] = [{ date: launch, text: { tr: 'Fırlatma', en: 'Launch' } }, ...items]
+  const fmt = (d: string) =>
+    d.length === 4
+      ? d
+      : new Date(d + (d.length === 7 ? '-15' : '') + 'T12:00:00Z').toLocaleDateString(loc, d.length === 7 ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })
+  const go = (d: string) => {
+    clock.jd = msJD(d)
+    const st = useStore.getState()
+    if (st.paused) st.togglePause()
+  }
+  let marked = false
+  return (
+    <section>
+      <h3>{tr ? 'Görev çizelgesi' : 'Mission timeline'}</h3>
+      <ol className="timeline">
+        {all.map((m) => {
+          const past = msJD(m.date) <= jd
+          const mark = !past && !marked
+          if (mark) marked = true
+          return (
+            <li key={m.date + m.text.en} className={(past ? 'past' : 'future') + (mark ? ' now' : '')}>
+              <button onClick={() => go(m.date)} title={tr ? 'Saati bu güne götür' : 'Jump to this date'}>
+                <time>{fmt(m.date)}</time>
+                <span>{m.text[lang]}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }
