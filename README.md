@@ -19,8 +19,10 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   JUICE, BepiColombo, Psyche, Lucy, Hera, Solar Orbiter ve OSIRIS-APEX JPL Horizons verisiyle gerçek konumlarında;
   kat edilen ve kalan yörünge, Güneş'e/Dünya'ya uzaklık, sinyal gecikmesi, hız ve görev süresi canlı olarak;
   tıklanabilir **görev çizelgesi** (yakın geçişler, varışlar, planlanan olaylar)
-- **Ay yüzeyi**: Ay seçiliyken 17 iniş yeri (Apollo, Luna, Chang'e, Chandrayaan-3, SLIM…), denizler ve kraterler
-  gerçek koordinatlarında
+- **Ay ve Mars yüzeyi**: Ay seçiliyken 17 iniş yeri (Apollo, Luna, Chang'e, Chandrayaan-3, SLIM…), denizler ve
+  kraterler; Mars seçiliyken 11 iniş yeri ve gezgin (Viking, Sojourner, Spirit, Opportunity, Curiosity,
+  Perseverance, Zhurong…), Olympus Dağı, Mariner Vadileri, Hellas gibi yerler — hepsi gerçek koordinatlarında;
+  Mars normal hızlarda IAU ana meridyenine göre gerçek yönünde döner
 - **Küçük cisimler**: JPL SBDB'den ~86.000 asteroit ve Kuiper kuşağı cismi GPU'da gerçek yörüngelerinde
   (ana kuşak, Truva asteroitleri, Kuiper kuşağı); cüce gezegenler, adlı asteroitler, iyon ve toz kuyruklu
   kuyruklu yıldızlar ('Oumuamua, Borisov gibi yıldızlararası ziyaretçiler dahil)
@@ -69,7 +71,16 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   geçmişin büyükleri; gökyüzünde iyon ve toz kuyruklarıyla)
 - **Hatırlatıcılar**: geçiş, tutulma, meteor yağmuru, gezegen olayı ve kuyruklu yıldız için 🔕 ile bildirim
   (uygulama açıkken) ya da 📅 ile alarmlı takvim dosyası (.ics)
-- **Göğe tut**: telefonda yön sensörü ve pusulayla, telefonu çevirdiğin yöndeki gökyüzü
+- **Göğe tut**: telefonda yön sensörü ve pusulayla, telefonu çevirdiğin yöndeki gökyüzü; 📷 ile arka kameranın
+  canlı görüntüsü gökyüzünün arkasında (görüntü cihazda kalır)
+- **Işık kirliliği**: Bortle 1–9 kaydırıcısı; görülebilen en sönük yıldız, Samanyolu'nun kayboluşu, şehir
+  parlaklığı ve ufkun üstündeki yıldız sayısı; dar görüş açısında dürbün etkisi
+- **Başka dünyalardan gökyüzü**: Ay, Mars ve Titan'dan bakış (IAU dönme elemanları). Mars'ta sarı-kahve gündüz,
+  mavi gün batımı, batıdan doğan Phobos; Ay'da kara gök ve gökte asılı, evreli Dünya; Titan'da turuncu pus
+- **Yıldızların öz hareketi**: göğü ±100.000 yıl kaydır; yıldızlar uzaydaki gerçek hızlarıyla ilerler,
+  takımyıldızlar biçim değiştirir, yaklaşan yıldızlar parlaklaşır
+- Dar görüş açısında gezegenler gerçek boyutlu disk, Jüpiter'in Galileo uyduları ve Titan görünür;
+  ufuk çerçevesi presesyonu (Yer ekseninin yalpalaması) hesaba katar
 
 ### Boyut karşılaştırma
 - Nötron yıldızından VY Canis Majoris'e 28 cisim yan yana gerçek oranlarında; çap ve hacim oranı,
@@ -79,9 +90,11 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 
 ### Rehberli turlar
 - **Dünya'dan evrenin sınırına** (12 adım), **Gezegenler turu**, **Başka dünyalar** (ötegezegenler),
-  **Küçükten büyüğe** (boyut karşılaştırması) ve **Bu gece gökyüzü** (konuma ve tarihe göre o gece görülebilecekler)
+  **Küçükten büyüğe** (boyut karşılaştırması), **Bu gece gökyüzü** (konuma ve tarihe göre o gece görülebilecekler) ve
+  **Tarihî gök olayları** (1054 süpernovası, Galileo'nun Jüpiter uyduları 1610, Halley 1910, 1999 tam Güneş tutulması —
+  o günün yerinden ve saatinden)
 - Adımlar kendiliğinden ilerler; duraklatma, ← / → ve Esc ile kontrol
-- Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`, `?tour=sizes`, `?tour=tonight`
+- Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`, `?tour=sizes`, `?tour=tonight`, `?tour=history`
 
 Türkçe / İngilizce arayüz. Telefonda liste ve gökyüzü paneli alttan açılır; uygulama ana ekrana eklenebilir
 (PWA) ve bir kez açıldıktan sonra bağlantı olmadan da çalışır. **Paylaş** menüsü zamanı, gözlem yerini ve bakış
@@ -128,7 +141,8 @@ Diğer veri dosyaları:
 
 - Ötegezegenler: `node scripts/build-exoplanets.mjs <pscomppars.csv>` (önce `build-stars.mjs`)
 - Galaksiler: `node scripts/build-galaxies.mjs <2mrs.tsv>`
-- Uzay araçları: `node scripts/fetch-spacecraft.mjs` (JPL Horizons API)
+- Uzay araçları: `node scripts/fetch-spacecraft.mjs` (JPL Horizons API; sıkıştırılmış ikili `spacecraft.bin`,
+  biçim `scripts/spacecraft-pack.mjs` içinde)
 - Küçük cisimler: `node scripts/build-small-bodies.mjs` (JPL SBDB API)
 - Kuyruklu yıldızlar: `node scripts/fetch-comets.mjs` (JPL SBDB API)
 - Yapay uydular: `node scripts/fetch-satellites.mjs` (CelesTrak; uygulama önce canlı veriyi dener, olmazsa bu
