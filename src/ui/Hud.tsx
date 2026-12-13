@@ -120,6 +120,7 @@ export function TopBar() {
         <TourMenu />
         <button onClick={toggleCompare} title={t('compareHint')}>{t('compare')}</button>
         <ShareMenu />
+        <LowPowerButton />
         <div className="lang">
           <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
@@ -163,6 +164,35 @@ function LayerMenu({ items }: { items: [string, boolean, () => void][] }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** Düşük güç modu düğmesi; mod kendiliğinden açılınca kısa bir uyarı gösterir */
+function LowPowerButton() {
+  const t = useT()
+  const lowPower = useStore((s) => s.lowPower)
+  const auto = useStore((s) => s.lowPowerAuto)
+  const setLowPower = useStore((s) => s.setLowPower)
+  const [toast, setToast] = useState(false)
+  useEffect(() => {
+    if (!auto) return
+    setToast(true)
+    const h = setTimeout(() => setToast(false), 6000)
+    return () => clearTimeout(h)
+  }, [auto])
+  return (
+    <>
+      <button className={lowPower ? 'on' : ''} onClick={() => setLowPower(!lowPower)} title={t('lowPowerHint')} aria-pressed={lowPower}>
+        🔋
+      </button>
+      {toast &&
+        createPortal(
+          <div className="panel ar-status" role="status">
+            {t('lowPowerAuto')}
+          </div>,
+          document.querySelector('.app') ?? document.body,
+        )}
+    </>
   )
 }
 

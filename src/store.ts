@@ -81,6 +81,11 @@ interface State {
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
   setSkyAR: (on: boolean) => void
+  /** Düşük güç modu: tek piksel yoğunluğu, ışıma (bloom) ve kenar yumuşatma kapalı */
+  lowPower: boolean
+  /** Kare hızı düştüğü için kendiliğinden açıldı mı */
+  lowPowerAuto: boolean
+  setLowPower: (on: boolean, auto?: boolean) => void
   compareOpen: boolean
   toggleCompare: () => void
   /** Boyut karşılaştırmasındaki iki cisim */
@@ -169,6 +174,13 @@ export const useStore = create<State>((set) => ({
   setSkyPass: (skyPass) => set({ skyPass }),
   skyAR: false,
   setSkyAR: (skyAR) => set({ skyAR }),
+  lowPower: localStorage.getItem('lowPower') === '1',
+  lowPowerAuto: false,
+  setLowPower: (lowPower, auto = false) => {
+    // Kullanıcının seçimi saklanır; otomatik geçiş saklanmaz (bir sonraki açılışta yeniden ölçülür)
+    if (!auto) localStorage.setItem('lowPower', lowPower ? '1' : '0')
+    set({ lowPower, lowPowerAuto: auto && lowPower })
+  },
   compareOpen: false,
   toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
   comparePair: ['earth', 'sun'],

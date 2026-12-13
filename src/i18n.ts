@@ -58,6 +58,8 @@ const dict = {
   skyHere: { tr: 'Bulunduğum yer', en: 'My location' },
   skyShared: { tr: 'Paylaşılan konum', en: 'Shared location' },
   share: { tr: 'Paylaş', en: 'Share' },
+  lowPowerHint: { tr: 'Düşük güç modu: ışıma ve yüksek çözünürlük kapanır, pil ve ısı için', en: 'Low-power mode: turns off glow and high resolution to save battery and heat' },
+  lowPowerAuto: { tr: 'Görüntü takılıyordu, düşük güç moduna geçildi. 🔋 düğmesiyle kapatabilirsin.', en: 'Rendering was stuttering, so low-power mode was turned on. Use the 🔋 button to turn it off.' },
   shareLink: { tr: 'Bu görünümün bağlantısı', en: 'Link to this view' },
   shareLinkHint: { tr: 'Zaman, konum ve bakış yönü dahil', en: 'Includes time, place and view direction' },
   shareShot: { tr: 'Ekran görüntüsü', en: 'Screenshot' },
