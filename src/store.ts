@@ -40,6 +40,13 @@ const savedObserver = (): Observer => {
   return { place: 'istanbul', lat: 41.01, lon: 28.98 }
 }
 
+export interface SkyPassSel {
+  norad: number
+  label: string
+  start: number
+  end: number
+}
+
 interface State {
   lang: Lang
   /** Güneş Sistemi ya da yıldız komşuluğu görünümü */
@@ -52,6 +59,9 @@ interface State {
   selectSky: (id: string | null) => void
   showDeepSky: boolean
   toggleDeepSky: () => void
+  /** Gökyüzü görünümünde izi çizilecek uydu geçişi */
+  skyPass: SkyPassSel | null
+  setSkyPass: (p: SkyPassSel | null) => void
   compareOpen: boolean
   toggleCompare: () => void
   setMode: (m: Mode) => void
@@ -129,6 +139,8 @@ export const useStore = create<State>((set) => ({
   selectSky: (skySelected) => set({ skySelected }),
   showDeepSky: true,
   toggleDeepSky: () => set((s) => ({ showDeepSky: !s.showDeepSky })),
+  skyPass: null,
+  setSkyPass: (skyPass) => set({ skyPass }),
   compareOpen: false,
   toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
   observer: savedObserver(),

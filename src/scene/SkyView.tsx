@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
@@ -10,6 +10,9 @@ import { poleToScene } from '../lib/orbit'
 import { dotTexture, TEXTURES } from '../lib/textures'
 import { clock, skyLook, useStore } from '../store'
 import { ConstellationLines, MilkyWay } from './Starfield'
+import { FEATURED_MAP, loadSatellites, type SatCatalog } from '../data/satellites'
+import { passTrack, satSkyState } from '../lib/passes'
+import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 
 const tmp = new THREE.Vector3()
@@ -552,6 +555,97 @@ function DeepSky() {
 }
 
 /** Samanyolu yalnızca karanlıkta görünür */
+// ---------------------------------------------------------------------------
+// Uydular: geçiş seçilince uydu kataloğu yüklenir; ISS, Tiangong ve Hubble ufkun üstündeyken
+// gökte nokta olarak, seçili geçişin izi çizgi olarak gösterilir.
+// ---------------------------------------------------------------------------
+
+function SkySatellites() {
+  const lang = useStore((s) => s.lang)
+  const pass = useStore((s) => s.skyPass)
+  const observer = useStore((s) => s.observer)
+  const [cat, setCat] = useState<SatCatalog | null>(null)
+  useEffect(() => {
+    if (pass && !cat) loadSatellites().then(setCat, () => {})
+  }, [pass, cat])
+  const sats = useMemo(
+    () => (cat ? PASS_SATS.map((p) => ({ id: p.id, el: cat.byNorad.get(FEATURED_MAP[p.id].norad) })).filter((x) => x.el) : []),
+    [cat],
+  )
+  // Seçili geçişin izi (yükseklik/azimut); ufka göre sabit, her karede o anki ufuk çerçevesine yerleştirilir
+  const track = useMemo(() => {
+    if (!cat || !pass) return null
+    const el = cat.byNorad.get(pass.norad)
+    if (!el) return null
+    return passTrack(el, observer.lat, observer.lon, pass.start, pass.end, 80)
+  }, [cat, pass, observer.lat, observer.lon])
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(81 * 3), 3))
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(81 * 3), 3))
+    const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })
+    const l = new THREE.Line(g, m)
+    l.renderOrder = 5
+    l.frustumCulled = false
+    return l
+  }, [])
+  useEffect(() => {
+    if (!track) return
+    const col = line.geometry.getAttribute('color') as THREE.BufferAttribute
+    track.forEach((p, k) => {
+      // Güneş ışığındaki kısım parlak, gölgedeki kısım sönük
+      const c = p.lit ? [1, 0.82, 0.45] : [0.35, 0.38, 0.5]
+      col.setXYZ(k, c[0], c[1], c[2])
+    })
+    col.needsUpdate = true
+    line.geometry.setDrawRange(0, track.length)
+  }, [track, line])
+  const groups = useRef<(THREE.Group | null)[]>([])
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const texture = dotTexture()
+  useFrame(() => {
+    if (track) {
+      const pos = line.geometry.getAttribute('position') as THREE.BufferAttribute
+      track.forEach((p, k) => {
+        dirFromAltAz(p.alt, p.az, skyNow.frame, tmp).multiplyScalar(BODY_R * 0.88)
+        pos.setXYZ(k, tmp.x, tmp.y, tmp.z)
+      })
+      pos.needsUpdate = true
+    }
+    line.visible = !!track
+    sats.forEach((x, k) => {
+      const g = groups.current[k]
+      if (!g) return
+      const st = satSkyState(x.el!, observer.lat, observer.lon, clock.jd)
+      g.visible = st.alt > 0
+      const el = labels.current[k]
+      if (el) el.style.display = g.visible ? '' : 'none'
+      if (!g.visible) return
+      dirFromAltAz(st.alt, st.az, skyNow.frame, g.position).multiplyScalar(BODY_R * 0.88)
+      const sprite = g.children[0] as THREE.Sprite
+      sprite.material.opacity = st.lit ? (st.dark ? 1 : 0.5) : 0.25
+      if (el) el.className = `sky-sat-label${st.lit ? '' : ' shadow'}`
+    })
+  })
+  return (
+    <>
+      <primitive object={line} />
+      {sats.map((x, k) => (
+        <group key={x.id} ref={(g) => void (groups.current[k] = g)}>
+          <sprite scale={0.009} renderOrder={6}>
+            <spriteMaterial map={texture} color="#ffffff" sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+          </sprite>
+          <Html zIndexRange={[13, 0]} style={{ pointerEvents: 'none' }}>
+            <div ref={(el) => void (labels.current[k] = el)} className="sky-sat-label">
+              {x.id === 'iss' ? 'ISS' : FEATURED_MAP[x.id].name[lang].split(' ')[0]}
+            </div>
+          </Html>
+        </group>
+      ))}
+    </>
+  )
+}
+
 function NightOnly({ children }: { children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null!)
   useFrame(() => void (g.current.visible = skyNow.sunSin < -0.15))
@@ -581,6 +675,7 @@ export function SkyView() {
       <MoonLabel />
       <Planets />
       <DeepSky />
+      <SkySatellites />
       <Ground />
       <Cardinals />
     </>

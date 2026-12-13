@@ -7,6 +7,7 @@ import { KIND_ABOUT, KIND_COLOR, KIND_NAME, MESSIER_MAP } from '../data/messier'
 import { poleToScene } from '../lib/orbit'
 import { altAz, bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
+import { SkyPasses } from './SkyPasses'
 
 const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
 
@@ -36,6 +37,7 @@ export function SkyPanel() {
   const setObserver = useStore((s) => s.setObserver)
   const [, setTick] = useState(0)
   const [geoError, setGeoError] = useState(false)
+  const [tab, setTab] = useState<'now' | 'sats'>('now')
 
   useEffect(() => {
     const h = setInterval(() => setTick((x) => x + 1), 1000)
@@ -83,6 +85,15 @@ export function SkyPanel() {
       <small className="sky-coords">{latLon}</small>
       {geoError && <small className="sky-coords err">{t('skyGeoError')}</small>}
 
+      <div className="sky-tabs" role="tablist">
+        {(['now', 'sats'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+            {t(k === 'now' ? 'skyTabNow' : 'skyTabSats')}
+          </button>
+        ))}
+      </div>
+      {tab === 'sats' && <SkyPasses />}
+      {tab === 'now' && <>
       <h4>{t('skyNow')}</h4>
       <div className="sky-status">
         <strong>{t(`sky_${phase}` as const)}</strong>
@@ -113,6 +124,7 @@ export function SkyPanel() {
           </button>
         )
       })}
+      </>}
     </nav>
   )
 }
