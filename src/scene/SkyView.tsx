@@ -654,6 +654,12 @@ const PLANET_MAG: Record<string, number> = {
   earth: -2.5, moon: 0.9, deimos: -0.5, saturnFromTitan: -10,
 }
 
+/**
+ * sizeAttenuation=false sprite'lar sabit açısal boyda çizilir; dar görüş açısında ekranı kaplamasınlar diye
+ * boyut, görüş açısıyla küçültülür (70°'de 1).
+ */
+const dotZoom = () => Math.tan((skyLook.fov * Math.PI) / 360) / Math.tan((70 * Math.PI) / 360)
+
 /** Disk olarak çizilen yakın cisimler: Ay'dan Dünya, Mars'tan Phobos, Titan'dan Satürn */
 const BIG: Record<SkyWorld, string[]> = { earth: [], moon: ['earth'], mars: ['phobos'], titan: ['saturn'] }
 
@@ -672,11 +678,16 @@ function Planets() {
   useFrame(() => {
     const air = skyNow.world === 'moon' ? 0 : 1
     const vis = skyNow.world === 'titan' ? 0 : 1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.05, 0.15) * 0.9 * skyNow.light * air
+    const zoom = dotZoom()
     planets.forEach((p, k) => {
       const g = groups.current[k]
       if (!g) return
-      skyDir(p.id, tmp)
+      const km = skyDir(p.id, tmp)
       g.position.copy(tmp).multiplyScalar(BODY_R)
+      // Nokta ekranda sabit boyda kalır; teleskopla yakınlaşınca gerçek açısal çapı daha büyükse disk olur
+      const m = PLANET_MAG[p.id] ?? 5
+      const dot = THREE.MathUtils.clamp(0.006 + (2 - m) * 0.0016, 0.0035, 0.014) * zoom
+      ;(g.children[0] as THREE.Sprite).scale.setScalar(Math.max(dot, (2.6 * p.radiusKm) / km))
       const up = tmp.dot(skyNow.frame.up) > 0
       const bright = skyNow.world === 'titan' ? 0 : (PLANET_MAG[p.id] ?? 5) < 1 ? 1 : vis
       ;(g.children[0] as THREE.Sprite).material.opacity = bright
@@ -687,11 +698,9 @@ function Planets() {
   return (
     <>
       {planets.map((p, k) => {
-        const m = PLANET_MAG[p.id] ?? 5
-        const size = THREE.MathUtils.clamp(0.006 + (2 - m) * 0.0016, 0.0035, 0.014)
         return (
           <group key={p.id} ref={(g) => void (groups.current[k] = g)}>
-            <sprite scale={size} renderOrder={4}>
+            <sprite scale={0.01} renderOrder={4}>
               <spriteMaterial map={texture} color={p.color} sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
             </sprite>
             {show && (
@@ -754,6 +763,68 @@ function BigBody({ id }: { id: string }) {
           <div ref={el} className="sky-planet-label moon" style={{ ['--c' as string]: body.color }}>{body.name[lang]}</div>
         </Html>
       )}
+    </group>
+  )
+}
+
+/** Dar görüş açısında (dürbün/teleskop) dev gezegenlerin büyük uyduları: Jüpiter'in Galileo uyduları, Satürn'ün Titan'ı */
+const GIANT_MOONS = ['io', 'europa', 'ganymede', 'callisto', 'titan']
+
+function GiantMoons() {
+  const lang = useStore((s) => s.lang)
+  const world = useStore((s) => s.skyWorld)
+  const list = useMemo(() => GIANT_MOONS.filter((id) => id !== world && !(world === 'titan' && id === 'titan')), [world])
+  const groups = useRef<(THREE.Group | null)[]>([])
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const texture = dotTexture()
+  useFrame(() => {
+    // Yalnızca yakınlaşınca: geniş açıda gezegenin noktasıyla birleşirler
+    const on = skyLook.fov < 8 && skyNow.world !== 'titan'
+    list.forEach((id, k) => {
+      const g = groups.current[k]
+      const el = labels.current[k]
+      if (el) el.style.display = on ? '' : 'none'
+      if (!g) return
+      g.visible = on
+      if (!on) return
+      skyDir(id, tmp)
+      g.position.copy(tmp).multiplyScalar(BODY_R)
+      ;(g.children[0] as THREE.Sprite).scale.setScalar(0.0035 * dotZoom())
+    })
+  })
+  return (
+    <>
+      {list.map((id, k) => (
+        <group key={id} ref={(g) => void (groups.current[k] = g)} visible={false}>
+          <sprite scale={0.0035} renderOrder={4}>
+            <spriteMaterial map={texture} color="#f4eee0" sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+          </sprite>
+          <Html zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+            <div ref={(el) => void (labels.current[k] = el)} className="sky-moonlet-label" style={{ display: 'none' }}>{BODY_MAP[id].name[lang]}</div>
+          </Html>
+        </group>
+      ))}
+    </>
+  )
+}
+
+/** Tarihî bir "konuk yıldız": bugün orada olmayan, bir süreliğine parlayan yıldız (ör. 1054 süpernovası) */
+function GuestStar() {
+  const guest = useStore((s) => s.skyGuest)
+  const lang = useStore((s) => s.lang)
+  const texture = useMemo(glowTexture, [])
+  const pos = useMemo(() => (guest ? poleToScene(guest.ra, guest.dec).multiplyScalar(BODY_R * 0.98) : null), [guest])
+  if (!guest || !pos) return null
+  // −6 kadir: Venüs'ten bile parlak, gündüz görülebilir
+  const size = THREE.MathUtils.clamp(60 + (-guest.mag) * 18, 40, 200)
+  return (
+    <group position={pos}>
+      <sprite scale={[size, size, 1]} renderOrder={4}>
+        <spriteMaterial map={texture} color={new THREE.Color(2.6, 2.5, 2.2)} toneMapped={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      <Html zIndexRange={[13, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="sky-radiant-label">✶ {guest.name[lang]}</div>
+      </Html>
     </group>
   )
 }
@@ -1272,6 +1343,8 @@ export function SkyView() {
       {earth && <MoonLabel />}
       <BigBodies />
       <Planets />
+      <GiantMoons />
+      <GuestStar />
       <DeepSky />
       {earth && <SkySatellites />}
       {earth && <SkyComets />}

@@ -49,6 +49,7 @@ export function SkyPanel() {
   const setSkyWorld = useStore((s) => s.setSkyWorld)
   const worldPlace = useStore((s) => s.worldPlace)
   const onEarth = site.world === 'earth'
+  const tourPlace = useStore((s) => s.tourPlace)
   // Başka dünyada uydu geçişleri ve takvim (Dünya'dan görülen olaylar) yok
   const tab = onEarth ? tabSel : 'now'
 
@@ -118,7 +119,7 @@ export function SkyPanel() {
           }}
           aria-label={t('skyPlace')}
         >
-          {!(observer.place in PLACE_MAP) && <option value="here">{t(observer.place === 'shared' ? 'skyShared' : 'skyHere')}</option>}
+          {!(observer.place in PLACE_MAP) && <option value="here">{observer.place === 'tour' && tourPlace ? tourPlace[lang] : t(observer.place === 'shared' ? 'skyShared' : 'skyHere')}</option>}
           {PLACES.map((p) => (
             <option key={p.id} value={p.id}>{p.name[lang]}</option>
           ))}

@@ -45,10 +45,31 @@ export function loadComets() {
 const earth = new Vector3()
 const helio = new Vector3()
 
+/**
+ * Halley gibi kısa dönemli kuyruklu yıldızlarda gezegen pertürbasyonları günberi zamanını aylarca kaydırır;
+ * tek bir yörüngeyle geçmiş geçişler yanlış çıkar. Bilinen günberi anlarından tarihe en yakını kullanılır
+ * (diğer elemanlar yüzyılda birkaç derece değişir; görünüm için yeterli).
+ */
+const dayJD = (y: number, m: number, d: number) => Date.UTC(y, m - 1, 1) / 86400000 + 2440587.5 + d - 1
+const APPARITIONS: Record<string, number[]> = {
+  '1p': [dayJD(1759, 3, 13.06), dayJD(1835, 11, 16.44), dayJD(1910, 4, 20.18), dayJD(1986, 2, 9.46), dayJD(2061, 7, 28.3)],
+}
+const apparitionCache = new Map<string, Comet>()
+function atApparition(c: Comet, jd: number): Comet {
+  const list = APPARITIONS[c.id]
+  if (!list) return c
+  const tp = list.reduce((a, b) => (Math.abs(b - jd) < Math.abs(a - jd) ? b : a))
+  if (Math.abs(tp - c.tp) < 30) return c
+  const key = `${c.id}:${tp}`
+  let v = apparitionCache.get(key)
+  if (!v) apparitionCache.set(key, (v = { ...c, tp }))
+  return v
+}
+
 /** Dünya merkezli yön (birim vektör, sahne eksenleri), Güneş ve Dünya uzaklığı (AU) */
 export function cometGeo(c: Comet, jd: number, out = new Vector3()) {
   heliocentric(BODY_MAP.earth.elements!, jd, earth)
-  helioFromElements(c, jd, helio)
+  helioFromElements(atApparition(c, jd), jd, helio)
   const r = helio.length()
   out.copy(helio).sub(earth)
   const delta = out.length()

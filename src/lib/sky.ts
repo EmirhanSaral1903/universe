@@ -23,10 +23,37 @@ export function horizonFrame(latDeg: number, lonDeg: number, jd: number, out?: H
   const lat = latDeg * DEG
   const lst = gmst(jd) + lonDeg * DEG
   const cl = Math.cos(lat), sl = Math.sin(lat), ct = Math.cos(lst), st = Math.sin(lst)
-  eqToScene(cl * ct, cl * st, sl, f.up)
-  eqToScene(-sl * ct, -sl * st, cl, f.north)
-  eqToScene(-st, ct, 0, f.east)
+  // Yerel yıldız zamanı tarihin ekinoksuna göredir: ufuk vektörleri J2000 çerçevesine presesyonla taşınır
+  const P = precessionMatrix(jd)
+  const toJ2000 = (x: number, y: number, z: number, o: Vector3) =>
+    eqToScene(P[0] * x + P[3] * y + P[6] * z, P[1] * x + P[4] * y + P[7] * z, P[2] * x + P[5] * y + P[8] * z, o)
+  toJ2000(cl * ct, cl * st, sl, f.up)
+  toJ2000(-sl * ct, -sl * st, cl, f.north)
+  toJ2000(-st, ct, 0, f.east)
   return f
+}
+
+let precJd = NaN
+const precM = new Float64Array(9)
+/**
+ * J2000 → tarihin ortalama ekvatoru presesyon matrisi (Lieske 1977; satır sıralı).
+ * Birkaç bin yıl için yeterince doğru: 1054'te Yer'in kutbu bugünkünden ~5,5° uzaktaydı.
+ */
+export function precessionMatrix(jd: number) {
+  if (jd === precJd) return precM
+  const T = (jd - 2451545) / 36525
+  const as = Math.PI / 180 / 3600
+  const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T ** 3) * as
+  const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T ** 3) * as
+  const th = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T ** 3) * as
+  const cz = Math.cos(zeta), sz = Math.sin(zeta), cZ = Math.cos(z), sZ = Math.sin(z), ct = Math.cos(th), st = Math.sin(th)
+  precM.set([
+    cz * ct * cZ - sz * sZ, -sz * ct * cZ - cz * sZ, -st * cZ,
+    cz * ct * sZ + sz * cZ, -sz * ct * sZ + cz * cZ, -st * sZ,
+    cz * st, -sz * st, ct,
+  ])
+  precJd = jd
+  return precM
 }
 
 /** Sahne yönünden yükseklik ve azimut (derece; azimut kuzeyden doğuya doğru) */
@@ -157,7 +184,10 @@ export function worldFrame(world: SkyWorld, latDeg: number, lonDeg: number, jd: 
   return f
 }
 
-const PARENT: Record<string, string> = { moon: 'earth', phobos: 'mars', deimos: 'mars', titan: 'saturn' }
+const PARENT: Record<string, string> = {
+  moon: 'earth', phobos: 'mars', deimos: 'mars', titan: 'saturn',
+  io: 'jupiter', europa: 'jupiter', ganymede: 'jupiter', callisto: 'jupiter',
+}
 const centerTmp = new Vector3()
 
 /** Cismin Güneş merkezli konumu (AU, sahne eksenleri): Güneş, gezegenler ve uydular */

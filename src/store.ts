@@ -56,6 +56,11 @@ export function siteFrame(jd: number) {
   return worldFrame(s.world, s.lat, s.lon, jd)
 }
 
+const savedWorld = (): SkyWorld => {
+  const w = localStorage.getItem('skyWorld') as SkyWorld
+  return w in WORLD_MAP ? w : 'earth'
+}
+
 const savedObserver = (): Observer => {
   try {
     const o = JSON.parse(localStorage.getItem('observer') ?? '')
@@ -100,6 +105,10 @@ interface State {
   /** Yıldızların öz hareketi için zaman kayması (yıl; yalnızca yıldızlar, gezegenler ve saat değişmez) */
   starYears: number
   setStarYears: (y: number) => void
+  /** Gökyüzünde geçici olarak işaretlenen tarihî "konuk yıldız" (ör. 1054 süpernovası) */
+  skyGuest: { ra: number; dec: number; mag: number; name: L } | null
+  /** Tur adımının gözlem yeri adı (konum kaydedilmeden değiştirilir) */
+  tourPlace: L | null
   /** Gökyüzünde işaretlenen kuyruklu yıldız (comets.json kimliği) */
   skyComet: string | null
   setSkyComet: (id: string | null) => void
@@ -205,6 +214,8 @@ export const useStore = create<State>((set) => ({
     set({ bortle })
   },
   setSkyComet: (skyComet) => set({ skyComet }),
+  skyGuest: null,
+  tourPlace: null,
   starYears: 0,
   setStarYears: (starYears) => set({ starYears }),
   setSkyPass: (skyPass) => set({ skyPass }),
@@ -230,7 +241,7 @@ export const useStore = create<State>((set) => ({
     skyLook.target = { az: observer.lat < 0 ? 0 : 180, alt: 25 }
     set({ observer })
   },
-  skyWorld: (localStorage.getItem('skyWorld') as SkyWorld) in WORLD_MAP ? (localStorage.getItem('skyWorld') as SkyWorld) : 'earth',
+  skyWorld: savedWorld(),
   worldPlace: (() => {
     try {
       return JSON.parse(localStorage.getItem('worldPlace') ?? '{}')
@@ -269,7 +280,13 @@ export const useStore = create<State>((set) => ({
   tourStep: 0,
   tourPaused: false,
   startTour: (tour) => set({ tour, tourStep: 0, tourPaused: false }),
-  stopTour: () => set((s) => ({ tour: null, tourStep: 0, tourPaused: false, compareOpen: s.tour ? false : s.compareOpen })),
+  stopTour: () =>
+    set((s) => ({
+      tour: null, tourStep: 0, tourPaused: false, compareOpen: s.tour ? false : s.compareOpen, skyGuest: null,
+      // Turun geçici olarak değiştirdiği gözlem yeri ve dünya kayıtlı hâline döner
+      ...(s.tourPlace ? { tourPlace: null, observer: savedObserver(), skyComet: null } : {}),
+      skyWorld: savedWorld(),
+    })),
   setTourStep: (tourStep) => set({ tourStep }),
   toggleTourPause: () => set((s) => ({ tourPaused: !s.tourPaused })),
   showSpacecraft: true,

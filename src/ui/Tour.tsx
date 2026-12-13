@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadCatalog } from '../data/stars'
 import { TOURS, TOUR_MAP, type TourTarget } from '../data/tours'
 import { useT } from '../i18n'
-import { clock, skyLook, useStore } from '../store'
+import { clock, siteFrame, skyLook, useStore } from '../store'
+import { altAz, observerAU, worldDirection } from '../lib/sky'
+import { poleToScene } from '../lib/orbit'
+import { Vector3 } from 'three'
 
 const DEFAULT_SECONDS = 8
 
@@ -50,6 +53,10 @@ export function applyTarget(t: TourTarget) {
       else if (t.object) s.selectCosmos(t.object)
       break
     case 'sky':
+      // Tarihî adımlar: gözlem yeri kaydedilmeden değişir, dünya Dünya'ya döner
+      if (t.place) useStore.setState({ observer: { place: 'tour', lat: t.place.lat, lon: t.place.lon }, tourPlace: t.place.name, skyWorld: 'earth' })
+      else if (useStore.getState().skyWorld !== 'earth') useStore.setState({ skyWorld: 'earth' })
+      useStore.setState({ skyGuest: t.guest ?? null, ...(t.comet !== undefined ? { skyComet: t.comet } : {}), starYears: 0 })
       if (t.jd != null) {
         clock.jd = t.jd
         s.setSpeed(0)
@@ -57,7 +64,13 @@ export function applyTarget(t: TourTarget) {
         if (s.reverse) s.toggleReverse()
       }
       skyLook.follow = t.follow ?? null
-      if (t.az != null && t.alt != null) skyLook.target = { az: t.az, alt: Math.max(t.alt, 5) }
+      if (t.body || t.ra != null) {
+        // Yön adımın anında ve yerinde hesaplanır
+        const f = siteFrame(clock.jd)
+        const v = t.body ? (() => { const o = observerAU('earth', f, clock.jd); const d = new Vector3(); worldDirection(t.body!, clock.jd, o, d); return d })() : poleToScene(t.ra!, t.dec!)
+        const p = altAz(v, f)
+        skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
+      } else if (t.az != null && t.alt != null) skyLook.target = { az: t.az, alt: Math.max(t.alt, 5) }
       if (t.fov) skyLook.fov = t.fov
       s.selectSky(t.dso ?? null)
       break

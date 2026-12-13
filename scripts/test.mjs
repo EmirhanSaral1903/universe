@@ -26,6 +26,15 @@ describe('gökyüzü geometrisi', () => {
     }
   })
 
+  test('presesyon: 1054 yılında Yer’in kutbu J2000 kutbundan ~5,3° uzakta', async () => {
+    const S = await load('/src/lib/sky.ts')
+    const O = await load('/src/lib/orbit.ts')
+    const pole = O.poleToScene(0, 90)
+    const ang = (jd) => Math.acos(S.horizonFrame(90, 0, jd).up.dot(pole)) * 180 / Math.PI
+    assert.ok(Math.abs(ang(O.dateToJD(new Date('1054-07-09T20:30Z'))) - 5.3) < 0.15, `1054: ${ang(O.dateToJD(new Date('1054-07-09T20:30Z')))}`)
+    assert.ok(ang(2451545) < 1e-6, 'J2000')
+  })
+
   test('Ay evresi: 2026-03-03 dolunay (tam Ay tutulması günü)', async () => {
     const S = await load('/src/lib/sky.ts')
     const O = await load('/src/lib/orbit.ts')

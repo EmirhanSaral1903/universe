@@ -1,6 +1,7 @@
 import type { Mode } from '../store'
 import type { L } from './bodies'
 import { tonightSteps } from '../lib/tonight'
+import { dateToJD } from '../lib/orbit'
 
 /**
  * Rehberli turlar: her adım bir görünüme geçer, bir şey seçer (kamera uçuşunu mevcut görünümler yapar)
@@ -12,7 +13,19 @@ export type TourTarget =
   | { mode: 'galaxy'; object?: string; home?: boolean }
   | { mode: 'cosmos'; object?: string; home?: boolean }
   /** Gökyüzü: saati ayarla, bir yöne bak, isteğe bağlı bir Messier nesnesini seç */
-  | { mode: 'sky'; jd?: number; az?: number; alt?: number; fov?: number; follow?: 'sun' | 'moon'; dso?: string }
+  | {
+      mode: 'sky'; jd?: number; az?: number; alt?: number; fov?: number; follow?: 'sun' | 'moon'; dso?: string
+      /** Gözlem yeri (kaydedilmeden; tur bitince kullanıcının yeri geri gelir) */
+      place?: { lat: number; lon: number; name: L }
+      /** Bakılacak gezegen/uydu ya da gök koordinatı (J2000, derece): yön adım anında hesaplanır */
+      body?: string
+      ra?: number
+      dec?: number
+      /** İşaretlenecek kuyruklu yıldız (comets.json kimliği) */
+      comet?: string
+      /** Bugün görülmeyen tarihî bir yıldız (süpernova) */
+      guest?: { ra: number; dec: number; mag: number; name: L }
+    }
   /** Boyut karşılaştırma penceresinde iki cisim */
   | { mode: 'compare'; a: string; b: string }
 
@@ -34,6 +47,7 @@ export interface Tour {
 }
 
 const s = (tr: string, en: string): L => ({ tr, en })
+const at = (iso: string) => dateToJD(new Date(iso))
 
 export const TOURS: Tour[] = [
   {
@@ -102,6 +116,62 @@ TOURS.push(
       { target: { mode: 'compare', a: 'rigel', b: 'betelgeuse' }, title: s('Betelgeuse', 'Betelgeuse'), text: s('Güneş’in yerinde olsaydı yüzeyi asteroit kuşağını aşardı. Önümüzdeki 100.000 yıl içinde süpernova olarak patlayacak.', 'In the Sun’s place its surface would reach past the asteroid belt. It will explode as a supernova within the next 100,000 years.'), seconds: 9 },
       { target: { mode: 'compare', a: 'betelgeuse', b: 'vycma' }, title: s('VY Canis Majoris', 'VY Canis Majoris'), text: s('Bilinen en büyük yıldızlardan. Işık, yüzeyini yaklaşık 6 saatte dolanır; içine 3 milyar Güneş sığar.', 'One of the largest known stars. Light takes almost 6 hours to circle its surface; 3 billion Suns would fit inside.'), seconds: 10 },
       { target: { mode: 'compare', a: 'neutron', b: 'vycma' }, title: s('İki uç', 'The two extremes'), text: s('Bir şehir büyüklüğündeki nötron yıldızı ile dev bir yıldız arasında 80 milyon kat fark var. İkisi de yıldızların yaşam öyküsünün parçası.', 'A city-sized neutron star and a giant star differ 80 million times in size. Both are chapters in the life story of stars.'), seconds: 10 },
+    ],
+  },
+  {
+    id: 'history',
+    name: s('Tarihî gök olayları', 'Historic sky events'),
+    summary: s('Geçmişin göğüne dön: 1054 süpernovası, Galileo’nun Jüpiter uyduları, Halley 1910 ve 1999 tam Güneş tutulması.', 'Step back into past skies: the 1054 supernova, Galileo’s moons of Jupiter, Halley in 1910 and the 1999 total solar eclipse.'),
+    steps: [
+      {
+        target: {
+          mode: 'sky', jd: at('1054-07-09T20:30Z'), ra: 83.633, dec: 22.0145, fov: 60,
+          place: { lat: 34.8, lon: 114.35, name: s('Kaifeng, Song Çini (1054)', 'Kaifeng, Song China (1054)') },
+          guest: { ra: 83.633, dec: 22.0145, mag: -6, name: s('Konuk yıldız · SN 1054', 'Guest star · SN 1054') },
+        },
+        title: s('4 Temmuz 1054: konuk yıldız', '4 July 1054: the guest star'),
+        text: s(
+          'Song sarayının gökbilimcileri şafaktan önce Boğa’da yeni bir yıldız gördü: Venüs’ten parlaktı, 23 gün gündüz bile seçildi. Bu, 6.500 ışık yılı ötede patlayan bir süpernovaydı; kalıntısı bugünkü Yengeç Bulutsusu (M1).',
+          'Astronomers of the Song court saw a new star in Taurus before dawn: brighter than Venus, visible in daylight for 23 days. It was a supernova 6,500 light-years away; its remnant is today’s Crab Nebula (M1).',
+        ),
+        seconds: 12,
+      },
+      {
+        target: {
+          mode: 'sky', jd: at('1610-01-07T17:00Z'), body: 'jupiter', fov: 1,
+          place: { lat: 45.41, lon: 11.88, name: s('Padova, İtalya (1610)', 'Padua, Italy (1610)') },
+        },
+        title: s('7 Ocak 1610: Galileo ve Jüpiter', '7 January 1610: Galileo and Jupiter'),
+        text: s(
+          'Galileo yeni teleskobunu Jüpiter’e çevirdi ve yanında üç “yıldız” gördü: ikisi doğuda, biri batıda. Sonraki gecelerde yer değiştirdiklerini fark etti — her şey Dünya’nın çevresinde dönmüyordu. Burada dördü de görünür; Io ile Europa onun teleskobunda tek nokta gibiydi.',
+          'Galileo turned his new telescope to Jupiter and saw three “stars” beside it: two to the east, one to the west. Over the next nights they moved — not everything circled the Earth. All four are shown here; Io and Europa merged into one dot in his telescope.',
+        ),
+        seconds: 13,
+      },
+      {
+        target: {
+          mode: 'sky', jd: at('1910-05-10T01:30Z'), comet: '1p', az: 95, alt: 18, fov: 75,
+          place: { lat: 41.01, lon: 28.98, name: s('İstanbul (1910)', 'Istanbul (1910)') },
+        },
+        title: s('Mayıs 1910: Halley kuyruklu yıldızı', 'May 1910: Halley’s Comet'),
+        text: s(
+          'Halley şafaktan önce doğuda, Venüs’ün hemen yanında parlıyordu; kuyruğu günler geçtikçe uzayıp ay ortasında göğün yarısını kapladı. 19 Mayıs’ta Dünya bu kuyruğun içinden geçti. Gazetelerdeki “zehirli gaz” haberleri paniğe yol açtı, “kuyruklu yıldız hapı” satanlar bile çıktı. Halley 2061’de dönecek.',
+          'Halley shone in the east before dawn, right beside Venus; its tail grew day by day until mid-month it spanned half the sky. On 19 May the Earth passed through that tail. Newspaper stories of “poison gas” caused panic, and some even sold “comet pills”. Halley returns in 2061.',
+        ),
+        seconds: 13,
+      },
+      {
+        target: {
+          mode: 'sky', jd: at('1999-08-11T11:35:10Z'), follow: 'sun', fov: 12,
+          place: { lat: 38.35, lon: 38.31, name: s('Malatya (1999)', 'Malatya (1999)') },
+        },
+        title: s('11 Ağustos 1999: tam Güneş tutulması', '11 August 1999: total solar eclipse'),
+        text: s(
+          'Yüzyılın son tam tutulması Avrupa’dan geçip Türkiye’yi boydan boya kesti. Malatya, Elazığ ve Diyarbakır’da gün iki dakikalığına geceye döndü; gökte Güneş tacı, Venüs ve parlak yıldızlar belirdi.',
+          'The last total eclipse of the century crossed Europe and cut right across Turkey. In Malatya, Elazığ and Diyarbakır day turned to night for two minutes; the solar corona, Venus and bright stars appeared.',
+        ),
+        seconds: 14,
+      },
     ],
   },
   {
