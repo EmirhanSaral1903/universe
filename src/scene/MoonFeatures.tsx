@@ -3,9 +3,12 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Html } from '../vendor/drei-html'
 import { MOON_FEATURES, type MoonFeature } from '../data/moonFeatures'
+import { MARS_FEATURES } from '../data/marsFeatures'
+
+export const SURFACE_FEATURES: Record<string, MoonFeature[]> = { moon: MOON_FEATURES, mars: MARS_FEATURES }
 import { useStore } from '../store'
 
-// Ay seçiliyken yüzeydeki iniş yerleri, denizler ve kraterler.
+// Ay ya da Mars seçiliyken yüzeydeki iniş yerleri, denizler/bölgeler ve kraterler.
 // Etiketler dönen Ay kürenin çocuğudur; dokunun 0° boylamı +X'te, doğu boylamı −Z yönündedir.
 
 const center = new THREE.Vector3()
@@ -17,14 +20,14 @@ function localPos(f: MoonFeature, r: number) {
   return new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)).multiplyScalar(r * 1.002)
 }
 
-export function MoonFeatures({ radius }: { radius: number }) {
-  const on = useStore((s) => s.selected === 'moon' && s.showLabels)
-  return on ? <Features radius={radius} /> : null
+export function SurfaceFeatures({ body, radius }: { body: string; radius: number }) {
+  const on = useStore((s) => s.selected === body && s.showLabels)
+  return on && SURFACE_FEATURES[body] ? <Features list={SURFACE_FEATURES[body]} radius={radius} /> : null
 }
 
-function Features({ radius }: { radius: number }) {
+function Features({ list, radius }: { list: MoonFeature[]; radius: number }) {
   const lang = useStore((s) => s.lang)
-  const items = useMemo(() => MOON_FEATURES.map((f) => ({ f, p: localPos(f, radius) })), [radius])
+  const items = useMemo(() => list.map((f) => ({ f, p: localPos(f, radius) })), [list, radius])
   const root = useRef<THREE.Group>(null!)
   const els = useRef<(HTMLDivElement | null)[]>([])
 

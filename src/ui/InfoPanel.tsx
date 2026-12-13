@@ -12,7 +12,7 @@ import { SmallBodyPanel } from './SmallBodyPanel'
 import { isSatellite } from '../data/satellites'
 import { SatellitePanel } from './SatellitePanel'
 import { TravelTimes } from './Travel'
-import { MOON_FEATURES } from '../data/moonFeatures'
+import { SURFACE_FEATURES } from '../scene/MoonFeatures'
 
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }
 
@@ -181,11 +181,11 @@ function BodyPanel() {
           {body.facts[lang].map((f) => <li key={f}>{f}</li>)}
         </ul>
       </section>
-      {body.id === 'moon' && (
+      {SURFACE_FEATURES[body.id] && (
         <section>
           <h3>{lang === 'tr' ? 'Yüzeye inenler' : 'Landings'}</h3>
           <ul className="facts landings">
-            {MOON_FEATURES.filter((f) => f.kind === 'landing').map((f) => (
+            {SURFACE_FEATURES[body.id].filter((f) => f.kind === 'landing').map((f) => (
               <li key={f.id}>
                 <b>{f.name[lang]}</b> — {f.note[lang]}
               </li>
@@ -193,8 +193,8 @@ function BodyPanel() {
           </ul>
           <p className="moon-hint">
             {lang === 'tr'
-              ? 'Etiketler yüzeyde gerçek koordinatlarında; Ay’ı döndürüp yaklaşınca kraterler de görünür.'
-              : 'Labels sit at their real coordinates; rotate and zoom in on the Moon to see craters too.'}
+              ? `Etiketler yüzeyde gerçek koordinatlarında; ${body.id === 'moon' ? 'Ay’ı' : 'Mars’ı'} döndürüp yaklaşınca kraterler de görünür.`
+              : `Labels sit at their real coordinates; rotate and zoom in on ${body.id === 'moon' ? 'the Moon' : 'Mars'} to see craters too.`}
           </p>
         </section>
       )}

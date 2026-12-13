@@ -7,7 +7,8 @@ import { DEG, eqToScene, gmst, heliocentric, moonVisualDistance, poleToScene, to
 import { ephemerisSemiMajorKm, moonOrbitPathKm, moonPositionKm } from '../lib/moonPosition'
 import { effectiveRadius, moonScaleFactor } from '../lib/scale'
 import { requestMoonTexture } from '../lib/moonTextures'
-import { MoonFeatures } from './MoonFeatures'
+import { SurfaceFeatures } from './MoonFeatures'
+import { bodyAxes } from '../lib/sky'
 import { TEXTURES, uranusRingTexture, type TextureKey } from '../lib/textures'
 import { clock, registry, simDaysPerSecond, useStore } from '../store'
 import { Atmosphere } from './Atmosphere'
@@ -27,6 +28,15 @@ function earthSpin(jd: number, orientation: THREE.Quaternion) {
   eqToScene(Math.cos(th), Math.sin(th), 0, greenwich)
   greenwich.applyQuaternion(qInv.copy(orientation).invert())
   return Math.atan2(-greenwich.z, greenwich.x)
+}
+
+const iauPole = new THREE.Vector3()
+const iauPrime = new THREE.Vector3()
+/** IAU ana meridyeninden dönüş açısı: dokunun 0° boylamı (+X) gerçek yönüne gelir (Mars) */
+function iauSpin(id: string, jd: number, orientation: THREE.Quaternion) {
+  bodyAxes(id, jd, iauPole, iauPrime)
+  iauPrime.applyQuaternion(qInv.copy(orientation).invert())
+  return Math.atan2(-iauPrime.z, iauPrime.x)
 }
 
 /** Yüksek hızlarda dönüş titrek görünmesin diye açısal hız sınırlandırılır */
@@ -209,6 +219,9 @@ export function Planet({ body }: { body: Body }) {
       // Bulutlar Dünya ile birlikte döner, üstüne yavaş bir kayma eklenir
       cloudDrift.current += dt * 0.004
       if (clouds.current) clouds.current.rotation.y = spin.current.rotation.y + cloudDrift.current
+    } else if (body.id === 'mars' && simDaysPerSecond() < 0.05) {
+      // Mars gerçek yönünde: yüzeydeki gezginler o an Güneş'e bakan yüzde mi, görülebilir
+      spin.current.rotation.y = iauSpin('mars', clock.jd, orientation)
     } else {
       if (!body.tidallyLocked) spin.current.rotation.y += spinStep(body.rotationHours, dt)
       if (clouds.current) clouds.current.rotation.y += spinStep(body.rotationHours, dt) * 1.15 + dt * 0.004
@@ -228,7 +241,7 @@ export function Planet({ body }: { body: Body }) {
           <sphereGeometry args={[r, body.kind === 'moon' ? 64 : 96, body.kind === 'moon' ? 48 : 64]} />
           <Surface id={body.id} />
           {body.id === 'earth' && <NightLights radius={r} />}
-          {body.id === 'moon' && <MoonFeatures radius={r} />}
+          {(body.id === 'moon' || body.id === 'mars') && <SurfaceFeatures body={body.id} radius={r} />}
         </mesh>
         {body.clouds && <Clouds radius={r} meshRef={clouds} />}
         {body.atmosphere && (
