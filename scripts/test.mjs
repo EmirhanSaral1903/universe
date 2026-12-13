@@ -88,6 +88,31 @@ describe('başka dünyalardan gökyüzü', () => {
   })
 })
 
+describe('öz hareket', () => {
+  test('Arcturus 1000 yılda ~0,63° kayar; Sirius yaklaştıkça parlaklaşır', async () => {
+    const P = await load('/src/lib/properMotion.ts')
+    const fs = await import('node:fs')
+    const raw = JSON.parse(fs.readFileSync('public/data/stars.json', 'utf8')).stars
+    const toStar = (a) => ({ ra: a[0], dec: a[1], distPc: a[2], mag: a[3], proper: a[7], pmra: a[15], pmdec: a[16], rv: a[17] })
+    const pick = (name) => raw.find((a) => a[7] === name)
+    const stars = [{ sun: true, mag: -26.7 }, toStar(pick('Arcturus')), toStar(pick('Sirius'))]
+    const O = await load('/src/lib/orbit.ts')
+    const dir = new Float32Array(stars.length * 3)
+    stars.forEach((st, i) => {
+      if (st.sun) return
+      const v = O.poleToScene(st.ra, st.dec)
+      dir.set([v.x, v.y, v.z], i * 3)
+    })
+    const cat = { stars, dir }
+    const d = P.driftCatalog(cat, 1000)
+    const ang = Math.acos(dir[3] * d.dir[3] + dir[4] * d.dir[4] + dir[5] * d.dir[5]) * 180 / Math.PI
+    assert.ok(Math.abs(ang - 0.633) < 0.02, `Arcturus ${ang}°`)
+    // Sirius yaklaşıyor: ~60 000 yıl sonra en parlak hâli ≈ −1,7 kadir
+    const s = P.driftCatalog(cat, 60000)
+    assert.ok(s.mag[2] < stars[2].mag - 0.2 && s.mag[2] > -1.9, `Sirius ${s.mag[2]}`)
+  })
+})
+
 describe('tutulmalar', () => {
   test('2026–2030 arası tutulmalar bilinen listeyle örtüşür', async () => {
     const E = await load('/src/lib/eclipses.ts')

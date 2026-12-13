@@ -97,6 +97,9 @@ interface State {
   /** Gökyüzü görünümünde ışık kirliliği (Bortle sınıfı 1–9) */
   bortle: number
   setBortle: (n: number) => void
+  /** Yıldızların öz hareketi için zaman kayması (yıl; yalnızca yıldızlar, gezegenler ve saat değişmez) */
+  starYears: number
+  setStarYears: (y: number) => void
   /** Gökyüzünde işaretlenen kuyruklu yıldız (comets.json kimliği) */
   skyComet: string | null
   setSkyComet: (id: string | null) => void
@@ -199,6 +202,8 @@ export const useStore = create<State>((set) => ({
     set({ bortle })
   },
   setSkyComet: (skyComet) => set({ skyComet }),
+  starYears: 0,
+  setStarYears: (starYears) => set({ starYears }),
   setSkyPass: (skyPass) => set({ skyPass }),
   skyAR: false,
   setSkyAR: (skyAR) => set({ skyAR }),

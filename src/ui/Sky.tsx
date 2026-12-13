@@ -165,6 +165,7 @@ export function SkyPanel() {
       </div>
 
       {onEarth && <LightPollution />}
+      <StarDrift />
 
       <h4>{t('skyBodies')}</h4>
       {rows.map((r) => {
@@ -314,6 +315,59 @@ function LightPollution() {
           {cat && (tr ? ` · şu an ufkun üstünde ~${fmt(count)} yıldız` : ` · ~${fmt(count)} stars above the horizon now`)}
         </em>
       </p>
+    </div>
+  )
+}
+
+/** Yıldızların öz hareketi: göğü yüz binlerce yıl ileri ya da geri sarar; takımyıldızların biçimi değişir */
+function StarDrift() {
+  const lang = useStore((s) => s.lang)
+  const tr = lang === 'tr'
+  const years = useStore((s) => s.starYears)
+  const setYears = useStore((s) => s.setStarYears)
+  const lines = useStore((s) => s.showConstellations)
+  const toggleLines = useStore((s) => s.toggleConstellations)
+  const year = new Date().getUTCFullYear() + years
+  // 4 basamaklı yıllar gruplanmaz (2026, 2.026 değil)
+  const fmt = (n: number) => Math.abs(n).toLocaleString(tr ? 'tr-TR' : 'en-US', { useGrouping: Math.abs(n) >= 10000 })
+  const label = year >= 0 ? (tr ? `${fmt(year)} yılı` : `Year ${fmt(year)}`) : tr ? `MÖ ${fmt(year - 1)}` : `${fmt(year - 1)} BC`
+  // Büyük Kepçe (Büyük Ayı) en tanınır örnek: Dubhe ve Alkaid ters yönlerde kayar
+  const lookAtDipper = () => {
+    const p = altAz(poleToScene(185, 56), siteFrame(clock.jd))
+    skyLook.follow = null
+    skyLook.target = { az: p.az, alt: Math.max(p.alt, 10) }
+    skyLook.fov = 60
+    if (!lines) toggleLines()
+  }
+  return (
+    <div className="sky-lp sky-drift">
+      <h4>{tr ? 'Yıldızların öz hareketi' : 'Proper motion of stars'}</h4>
+      <input
+        type="range"
+        min={-100000}
+        max={100000}
+        step={1000}
+        value={years}
+        onChange={(e) => setYears(Number(e.target.value))}
+        aria-label={tr ? 'Yıl kayması' : 'Year offset'}
+        aria-valuetext={label}
+      />
+      <div className="sky-lp-ends">
+        <span>−100 000</span>
+        <button onClick={() => setYears(0)} disabled={!years}>{tr ? 'Bugün' : 'Today'}</button>
+        <span>+100 000</span>
+      </div>
+      <p>
+        <strong>{label}</strong>
+        {years !== 0 && <> · {years > 0 ? '+' : '−'}{fmt(years)} {tr ? 'yıl' : 'yr'}</>}
+        <br />
+        {tr
+          ? 'Yıldızlar uzayda farklı hızlarla ilerler; binlerce yılda takımyıldızların biçimi bozulur. Yakın yıldızlar parlaklaşıp sönükleşir. (Yalnızca yıldızlar kayar; gezegenler ve saat değişmez, Yer ekseninin salınımı hesaba katılmaz.)'
+          : 'Stars move through space at different speeds; over millennia the constellations lose their shapes and nearby stars brighten or fade. (Only stars move; planets and the clock stay, and the wobble of Earth’s axis is ignored.)'}
+      </p>
+      <button className="sky-drift-look" onClick={lookAtDipper}>
+        {tr ? '✦ Büyük Kepçe’ye bak' : '✦ Look at the Big Dipper'}
+      </button>
     </div>
   )
 }

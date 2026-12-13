@@ -73,12 +73,15 @@ for (const line of rows.slice(1)) {
     f[col.hd] ? +f[col.hd] : 0, // Henry Draper no
     f[col.gl] || '', // Gliese no
     lum == null || !Number.isFinite(lum) ? null : r(lum, lum < 1 ? 6 : 2), // ışınım gücü (Güneş = 1)
+    r(f[col.pmra], 2) ?? 0, // öz hareket, sağ açıklık yönünde (μα·cosδ, mas/yıl)
+    r(f[col.pmdec], 2) ?? 0, // öz hareket, dik açıklık yönünde (mas/yıl)
+    r(f[col.rv], 1) ?? 0, // dikine hız (km/s, uzaklaşan +)
   ])
 }
 // Parlak yıldızlar önce: çizimde ve seçimde öncelik
 stars.sort((a, b) => a[3] - b[3])
 
-const fields = ['ra', 'dec', 'distPc', 'mag', 'absmag', 'ci', 'spect', 'proper', 'bayer', 'flam', 'con', 'hip', 'hd', 'gl', 'lum']
+const fields = ['ra', 'dec', 'distPc', 'mag', 'absmag', 'ci', 'spect', 'proper', 'bayer', 'flam', 'con', 'hip', 'hd', 'gl', 'lum', 'pmra', 'pmdec', 'rv']
 fs.writeFileSync(path.join(OUT, 'stars.json'), JSON.stringify({ source: 'HYG v4.1 (CC BY-SA 4.0)', fields, stars }))
 
 const lines = JSON.parse(fs.readFileSync(linesPath, 'utf8'))

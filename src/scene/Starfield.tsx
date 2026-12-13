@@ -1,13 +1,20 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useCatalog, type Catalog } from '../data/stars'
 import { GAL } from '../lib/galactic'
 import { poleToScene } from '../lib/orbit'
+import { driftCatalog, lineStarIndex, type Drift } from '../lib/properMotion'
 import { useStore } from '../store'
 import { skyVertex, starFragment } from './starShader'
 
 const R = 5000
+
+/** Öz hareketle kaydırılmış katalog (zaman kayması yoksa null) */
+export function useDrift(cat: Catalog | null) {
+  const years = useStore((s) => s.starYears)
+  return useMemo(() => (cat && years ? driftCatalog(cat, years) : null), [cat, years])
+}
 const uniforms = () => ({
   uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
   uScale: { value: 1 },
@@ -118,25 +125,36 @@ function SkyStars({ cat }: { cat: Catalog }) {
 }
 
 /** Takımyıldız çizgileri (gök küresi üzerinde) */
-export function ConstellationLines({ cat }: { cat: Catalog }) {
+let lineIndex: { cat: Catalog; idx: Int32Array[][] } | null = null
+
+/** Takımyıldız çizgileri; `drift` verilirse köşeler yıldızlarla birlikte kayar (öz hareket) */
+export function ConstellationLines({ cat, drift }: { cat: Catalog; drift?: Drift | null }) {
   const geometry = useMemo(() => {
     const pts: number[] = []
     const a = new THREE.Vector3()
     const b = new THREE.Vector3()
     const r = R * 0.98
-    for (const [, polys] of cat.lines) {
-      for (const poly of polys) {
+    if (drift && lineIndex?.cat !== cat) lineIndex = { cat, idx: lineStarIndex(cat) }
+    const vertex = (c: number, p: number, k: number, out: THREE.Vector3) => {
+      const i = drift ? lineIndex!.idx[c][p][k] : -1
+      if (i >= 0) return out.set(drift!.dir[i * 3], drift!.dir[i * 3 + 1], drift!.dir[i * 3 + 2]).multiplyScalar(r)
+      const [ra, dec] = cat.lines[c][1][p][k]
+      return poleToScene(ra, dec, out).multiplyScalar(r)
+    }
+    cat.lines.forEach(([, polys], c) => {
+      polys.forEach((poly, p) => {
         for (let k = 1; k < poly.length; k++) {
-          poleToScene(poly[k - 1][0], poly[k - 1][1], a).multiplyScalar(r)
-          poleToScene(poly[k][0], poly[k][1], b).multiplyScalar(r)
+          vertex(c, p, k - 1, a)
+          vertex(c, p, k, b)
           pts.push(a.x, a.y, a.z, b.x, b.y, b.z)
         }
-      }
-    }
+      })
+    })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
     return g
-  }, [cat])
+  }, [cat, drift])
+  useEffect(() => () => geometry.dispose(), [geometry])
   return (
     <lineSegments geometry={geometry} frustumCulled={false} renderOrder={-1}>
       <lineBasicMaterial color="#5f86c9" transparent opacity={0.24} depthWrite={false} />

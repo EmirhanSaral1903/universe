@@ -23,6 +23,11 @@ export interface Star {
   hd: number
   gl: string
   lum: number | null
+  /** Öz hareket (mas/yıl): sağ açıklık yönünde μα·cosδ ve dik açıklık yönünde μδ */
+  pmra?: number
+  pmdec?: number
+  /** Dikine hız (km/s, uzaklaşan +) */
+  rv?: number
   sun?: boolean
   /** NASA Exoplanet Archive'dan gelen etkin sıcaklık (yalnızca HYG'de olmayan konak yıldızlar) */
   teff?: number | null
@@ -183,6 +188,7 @@ export function loadCatalog() {
         absmag: a[4] as number | null, ci: a[5] as number | null, spect: a[6] as string, proper: a[7] as string,
         bayer: a[8] as string, flam: a[9] as string, con: a[10] as string, hip: a[11] as number,
         hd: a[12] as number, gl: a[13] as string, lum: a[14] as number | null,
+        pmra: (a[15] as number) ?? 0, pmdec: (a[16] as number) ?? 0, rv: (a[17] as number) ?? 0,
       })
     }
     const hosts: ExoHost[] = (x.hosts as unknown[][]).map((h) => ({

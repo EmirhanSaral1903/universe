@@ -11,7 +11,8 @@ import { altAz, bodyAxes, dirFromAltAz, horizonFrame, observerAU, planetDirectio
 import { poleToScene } from '../lib/orbit'
 import { dotTexture, TEXTURES } from '../lib/textures'
 import { clock, skyLook, skySite, useStore } from '../store'
-import { ConstellationLines, MilkyWay } from './Starfield'
+import { ConstellationLines, MilkyWay, useDrift } from './Starfield'
+import type { Drift } from '../lib/properMotion'
 import { FEATURED_MAP, loadSatellites, type SatCatalog } from '../data/satellites'
 import { passTrack, satSkyState } from '../lib/passes'
 import { lunarShade, solarObscuration } from '../lib/eclipses'
@@ -400,7 +401,7 @@ const starVisibility = () => {
   return Math.max(1 - THREE.MathUtils.smoothstep(skyNow.sunSin, -0.25, -0.03), 1 - THREE.MathUtils.smoothstep(skyNow.light, 0.05, 0.3))
 }
 
-function Stars({ cat }: { cat: Catalog }) {
+function Stars({ cat, drift }: { cat: Catalog; drift: Drift | null }) {
   const { geometry, uniforms } = useMemo(() => {
     const n = cat.stars.length - 1
     const pos = new Float32Array(n * 3)
@@ -419,6 +420,18 @@ function Stars({ cat }: { cat: Catalog }) {
     const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 }, uLimit: { value: 6.6 } }
     return { geometry: g, uniforms: u }
   }, [cat])
+  // Öz hareket: konumlar ve parlaklıklar yeniden yazılır (katalog sırası: 1..n → 0..n−1)
+  useEffect(() => {
+    const pos = geometry.getAttribute('position') as THREE.BufferAttribute
+    const mag = geometry.getAttribute('mag') as THREE.BufferAttribute
+    const dir = drift?.dir ?? cat.dir
+    for (let i = 1; i < cat.stars.length; i++) {
+      pos.setXYZ(i - 1, dir[i * 3] * STAR_R, dir[i * 3 + 1] * STAR_R, dir[i * 3 + 2] * STAR_R)
+      mag.setX(i - 1, drift ? drift.mag[i] : cat.stars[i].mag)
+    }
+    pos.needsUpdate = true
+    mag.needsUpdate = true
+  }, [geometry, cat, drift])
   const mat = useRef<THREE.ShaderMaterial>(null!)
   useFrame(() => {
     mat.current.uniforms.uDim.value = starVisibility()
@@ -444,7 +457,7 @@ function Stars({ cat }: { cat: Catalog }) {
 }
 
 /** Parlak yıldızların adları */
-function StarLabels({ cat }: { cat: Catalog }) {
+function StarLabels({ cat, drift }: { cat: Catalog; drift: Drift | null }) {
   const lang = useStore((s) => s.lang)
   const show = useStore((s) => s.showLabels)
   const list = useMemo(
@@ -452,12 +465,13 @@ function StarLabels({ cat }: { cat: Catalog }) {
     [cat],
   )
   const refs = useRef<(HTMLDivElement | null)[]>([])
+  const dir = drift?.dir ?? cat.dir
   useFrame(() => {
     const vis = starVisibility()
     list.forEach(({ i }, k) => {
       const el = refs.current[k]
       if (!el) return
-      tmp.set(cat.dir[i * 3], cat.dir[i * 3 + 1], cat.dir[i * 3 + 2])
+      tmp.set(dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2])
       el.style.opacity = tmp.dot(skyNow.frame.up) > 0.02 && vis > 0.3 ? '0.75' : '0'
     })
   })
@@ -465,7 +479,7 @@ function StarLabels({ cat }: { cat: Catalog }) {
   return (
     <>
       {list.map(({ st, i }, k) => (
-        <group key={i} position={[cat.dir[i * 3] * STAR_R * 0.97, cat.dir[i * 3 + 1] * STAR_R * 0.97, cat.dir[i * 3 + 2] * STAR_R * 0.97]}>
+        <group key={i} position={[dir[i * 3] * STAR_R * 0.97, dir[i * 3 + 1] * STAR_R * 0.97, dir[i * 3 + 2] * STAR_R * 0.97]}>
           <Html zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
             <div ref={(el) => void (refs.current[k] = el)} className="sky-star-label">{starName(st, lang)}</div>
           </Html>
@@ -1185,6 +1199,7 @@ export function SkyView() {
   const showLines = useStore((s) => s.showConstellations)
   const bortle = useStore((s) => s.bortle)
   const earth = useStore((s) => s.skyWorld) === 'earth'
+  const drift = useDrift(cat)
   return (
     <>
       <SkyClock />
@@ -1193,13 +1208,13 @@ export function SkyView() {
       <NightOnly>
         <MilkyWay outside={false} limit={earth ? bortleClass(bortle).nelm : 7.6} />
       </NightOnly>
-      {cat && <Stars cat={cat} />}
+      {cat && <Stars cat={cat} drift={drift} />}
       {cat && showLines && (
         <NightOnly>
-          <ConstellationLines cat={cat} />
+          <ConstellationLines cat={cat} drift={drift} />
         </NightOnly>
       )}
-      {cat && <StarLabels cat={cat} />}
+      {cat && <StarLabels cat={cat} drift={drift} />}
       <Sun />
       {earth && <Moon />}
       {earth && <MoonLabel />}
