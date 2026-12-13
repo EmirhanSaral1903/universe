@@ -9,3 +9,8 @@ applyUrlState()
 syncUrlState()
 
 createRoot(document.getElementById('root')!).render(<App />)
+
+// Çevrimdışı çalışma ve hızlı açılış için hizmet çalışanı (yalnızca derlenmiş sürümde)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+}

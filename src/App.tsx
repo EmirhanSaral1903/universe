@@ -30,6 +30,20 @@ export default function App() {
   const solar = mode === 'solar'
   const touring = useStore((s) => s.tour != null)
   const [webgl] = useState(hasWebGL)
+  // Dar ekranlarda liste/panel alttan açılan bir sayfa olarak gösterilir; bir seçim yapılınca kapanır
+  const [listOpen, setListOpen] = useState(false)
+  useEffect(
+    () =>
+      useStore.subscribe((s, p) => {
+        if (
+          s.mode !== p.mode || s.selected !== p.selected || s.selectedStar !== p.selectedStar || s.selectedGalaxy !== p.selectedGalaxy ||
+          s.selectedCosmos !== p.selectedCosmos || s.skySelected !== p.skySelected || s.skyPass !== p.skyPass || s.skyMeteor !== p.skyMeteor
+        )
+          setListOpen(false)
+      }),
+    [],
+  )
+  const t = useT()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !useStore.getState().tour) {
@@ -49,7 +63,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="app">
+    <div className={'app' + (listOpen ? ' list-open' : '')}>
       {webgl ? (
         <SceneBoundary>
           <Scene />
@@ -63,6 +77,11 @@ export default function App() {
       {!touring && (solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : mode === 'sky' ? <SkyPanel /> : <CosmosList />)}
       {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
       {(solar || mode === 'sky') && !touring && <TimeBar />}
+      {!touring && (
+        <button className="panel list-toggle" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}>
+          {listOpen ? '✕' : '☰'} {t(mode === 'sky' ? 'skyPanelButton' : 'listButton')}
+        </button>
+      )}
       <TourPlayer />
       <ScaleCompare />
       <Hint />

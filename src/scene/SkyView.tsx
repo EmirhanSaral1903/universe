@@ -67,21 +67,45 @@ function SkyCamera() {
     skyLook.az = useStore.getState().observer.lat < 0 ? 0 : 180
     const el = gl.domElement
     let drag: { x: number; y: number } | null = null
+    // Dokunmatik ekranda iki parmakla yakınlaştırma
+    const touches = new Map<number, { x: number; y: number }>()
+    let pinch: { d: number; fov: number } | null = null
+    const spread = () => {
+      const [a, b] = [...touches.values()]
+      return Math.hypot(a.x - b.x, a.y - b.y)
+    }
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (touches.size === 2) {
+          pinch = { d: spread(), fov: skyLook.fov }
+          drag = null
+          return
+        }
+      }
       drag = { x: e.clientX, y: e.clientY }
       skyLook.target = null
       skyLook.follow = null
       el.setPointerCapture(e.pointerId)
     }
     const move = (e: PointerEvent) => {
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pinch && touches.size === 2) {
+        skyLook.fov = Math.max(2, Math.min(110, (pinch.fov * pinch.d) / Math.max(spread(), 1)))
+        return
+      }
       if (!drag) return
       const degPerPx = skyLook.fov / el.clientHeight
       skyLook.az = (skyLook.az - (e.clientX - drag.x) * degPerPx + 360) % 360
       skyLook.alt = Math.max(-15, Math.min(89.5, skyLook.alt + (e.clientY - drag.y) * degPerPx))
       drag = { x: e.clientX, y: e.clientY }
     }
-    const up = () => (drag = null)
+    const up = (e: PointerEvent) => {
+      touches.delete(e.pointerId)
+      if (touches.size < 2) pinch = null
+      drag = null
+    }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       skyLook.fov = Math.max(2, Math.min(110, skyLook.fov * Math.exp(e.deltaY * 0.001)))

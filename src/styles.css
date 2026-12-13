@@ -238,7 +238,7 @@ button.on { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 7
   .info { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; height: 52%; padding: 18px; }
   .app:has(.info) .timebar { display: none; }
   .timebar { bottom: 8px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
-  .timebar .speeds button:nth-child(1), .timebar .speeds button:nth-child(4) { display: none; }
+  .timebar .speeds button:nth-child(3), .timebar .speeds button:nth-child(5), .timebar .speeds button:nth-child(6) { display: none; }
 }
 
 /* ---- Yükleme ekranı ---- */
@@ -483,3 +483,25 @@ div.credits a:hover { text-decoration: underline; }
 .wiki-photo figcaption { padding: 4px 8px; font-size: 10px; background: rgba(0,0,0,0.6); }
 .wiki-photo figcaption a { color: var(--muted); }
 .travel h3 { margin-top: 16px; }
+
+/* ---- Dar ekran: alttan açılan liste ve araç çubuğu ---- */
+.list-toggle { display: none; }
+@media (max-width: 900px) {
+  .list-toggle {
+    display: block; position: fixed; left: 8px; bottom: 8px; z-index: 56;
+    padding: 8px 14px; font-size: 13px; border-radius: 999px; color: #fff;
+  }
+  .app:has(.timebar) .list-toggle { bottom: 70px; }
+  .app:has(.info) .list-toggle { display: none; }
+  .app.list-open .bodies {
+    display: flex; position: fixed; top: auto; left: 8px; right: 8px; bottom: 116px; width: auto;
+    max-height: min(58vh, 520px); z-index: 55; animation: slide 0.25s ease-out;
+  }
+  .app.list-open:not(:has(.timebar)) .bodies { bottom: 54px; }
+  .app.list-open:has(.info) .bodies { display: none; }
+  .toolbar { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+  .sc { padding: 14px; }
+  .sc-steps { width: 100%; justify-content: space-between; }
+  .timebar { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+.app canvas { touch-action: none; }
