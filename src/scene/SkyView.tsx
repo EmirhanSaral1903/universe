@@ -18,8 +18,21 @@ import { SHOWER_MAP } from '../data/meteors'
 import { solarLongitude } from '../lib/events'
 import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
+import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
 
 const tmp = new THREE.Vector3()
+const arQ = new THREE.Quaternion()
+const arFwd = new THREE.Vector3()
+const arUp = new THREE.Vector3()
+const arSmoothFwd = new THREE.Vector3()
+const arSmoothUp = new THREE.Vector3()
+let arStarted = false
+
+/** Yerel (Doğu, Yukarı, -Kuzey) vektörünü sahne yönüne çevirir */
+function localToScene(v: THREE.Vector3, f: typeof skyNow.frame, out: THREE.Vector3) {
+  const x = v.x, y = v.y, z = v.z
+  return out.copy(f.east).multiplyScalar(x).addScaledVector(f.up, y).addScaledVector(f.north, -z)
+}
 
 // Gökyüzü görünümü: gözlemci sahnenin merkezinde, gök cisimleri gerçek yönlerinde.
 // Uzaklıklar yalnızca çizim sırası içindir: yer (3000) < Güneş/Ay/gezegenler (~4000) < yıldızlar (5000) < gök kubbe (8000).
@@ -85,6 +98,8 @@ function SkyCamera() {
           return
         }
       }
+      // AR modunda bakışı telefon yönetir: sürükleme yok, dokunuş yalnızca seçim için
+      if (useStore.getState().skyAR && deviceSky.ok) return
       drag = { x: e.clientX, y: e.clientY }
       skyLook.target = null
       skyLook.follow = null
@@ -159,8 +174,27 @@ function SkyCamera() {
     }
     const f = skyNow.frame
     cam.position.set(0, 0, 0)
-    cam.up.copy(f.up)
-    cam.lookAt(dirFromAltAz(skyLook.alt, skyLook.az, f, tmp))
+    if (useStore.getState().skyAR && deviceSky.ok) {
+      // Telefonun yönü: ileri ve yukarı vektörleri sahneye taşı, titremeyi yumuşat
+      deviceQuaternion(arQ)
+      localToScene(arFwd.set(0, 0, -1).applyQuaternion(arQ), f, arFwd)
+      localToScene(arUp.set(0, 1, 0).applyQuaternion(arQ), f, arUp)
+      const k = arStarted ? 1 - Math.pow(0.0005, Math.min(dt, 0.1)) : 1
+      arSmoothFwd.lerp(arFwd, k).normalize()
+      arSmoothUp.lerp(arUp, k).normalize()
+      arStarted = true
+      skyLook.target = null
+      skyLook.follow = null
+      const { alt, az } = altAz(arSmoothFwd, f)
+      skyLook.alt = alt
+      skyLook.az = az
+      cam.up.copy(arSmoothUp)
+      cam.lookAt(arSmoothFwd)
+    } else {
+      arStarted = false
+      cam.up.copy(f.up)
+      cam.lookAt(dirFromAltAz(skyLook.alt, skyLook.az, f, tmp))
+    }
     if (cam.fov !== skyLook.fov) {
       cam.fov = skyLook.fov
       cam.updateProjectionMatrix()

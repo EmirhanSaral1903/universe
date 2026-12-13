@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BODIES, BODY_MAP } from '../data/bodies'
 import { FEATURED_SATS, isSatellite } from '../data/satellites'
 import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBodies'
@@ -7,6 +8,66 @@ import { TourMenu } from './Tour'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
 import { SPEEDS, clock, useStore } from '../store'
+import { deviceSky, deviceSkySupported, startDeviceSky, stopDeviceSky } from '../lib/deviceSky'
+
+/** Gökyüzü görünümünde telefonun yön sensörüyle bakış (yalnızca sensörlü dokunmatik cihazlarda) */
+function ARButton() {
+  const t = useT()
+  const skyAR = useStore((s) => s.skyAR)
+  const setSkyAR = useStore((s) => s.setSkyAR)
+  const [status, setStatus] = useState<'wait' | 'ok' | 'fail' | null>(null)
+  const [supported] = useState(deviceSkySupported)
+
+  useEffect(() => {
+    if (!skyAR) {
+      stopDeviceSky()
+      setStatus(null)
+      return
+    }
+    // Sensör verisi gelene kadar "telefonu kaldır" yazısı; 3 sn içinde gelmezse hata
+    setStatus('wait')
+    const started = performance.now()
+    const h = setInterval(() => {
+      if (deviceSky.ok) {
+        setStatus('ok')
+        clearInterval(h)
+      } else if (performance.now() - started > 3000) {
+        setStatus('fail')
+        clearInterval(h)
+      }
+    }, 200)
+    return () => clearInterval(h)
+  }, [skyAR])
+
+  useEffect(() => {
+    if (status !== 'ok' && status !== 'fail') return
+    const h = setTimeout(() => {
+      setStatus(null)
+      if (status === 'fail') setSkyAR(false)
+    }, status === 'fail' ? 4000 : 2500)
+    return () => clearTimeout(h)
+  }, [status, setSkyAR])
+
+  if (!supported) return null
+  const toggle = async () => {
+    if (skyAR) return setSkyAR(false)
+    if (await startDeviceSky()) setSkyAR(true)
+    else setStatus('fail')
+  }
+  return (
+    <>
+      <button className={skyAR ? 'on' : ''} onClick={toggle} title={t('arHint')}>
+        {t('arButton')}
+      </button>
+      {/* Araç çubuğu bulanıklık filtresi yüzünden kendi içinde konumlanır: durum yazısı dışarıya taşınır */}
+      {status &&
+        createPortal(
+          <div className="panel ar-status" role="status">{t(status === 'wait' ? 'arWait' : status === 'ok' ? 'arOk' : 'arFail')}</div>,
+          document.querySelector('.app') ?? document.body,
+        )}
+    </>
+  )
+}
 
 export function TopBar() {
   const t = useT()
@@ -45,12 +106,14 @@ export function TopBar() {
         {mode === 'stars' && (
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}
+        {mode === 'sky' && <ARButton />}
         {mode === 'sky' && (
           <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
         )}
         {mode === 'sky' && (
           <button className={showDeepSky ? 'on' : ''} onClick={toggleDeepSky}>{t('deepSky')}</button>
         )}
+
         <button className={showLabels ? 'on' : ''} onClick={toggleLabels}>{t('labels')}</button>
         <button onClick={goHome}>{t('overview')}</button>
         <TourMenu />

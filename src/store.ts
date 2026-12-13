@@ -73,6 +73,9 @@ interface State {
   skyMeteor: string | null
   setSkyMeteor: (id: string | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
+  /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
+  skyAR: boolean
+  setSkyAR: (on: boolean) => void
   compareOpen: boolean
   toggleCompare: () => void
   /** Boyut karşılaştırmasındaki iki cisim */
@@ -144,7 +147,7 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
+            mode, skyAR: false, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
@@ -157,6 +160,8 @@ export const useStore = create<State>((set) => ({
   skyMeteor: null,
   setSkyMeteor: (skyMeteor) => set({ skyMeteor }),
   setSkyPass: (skyPass) => set({ skyPass }),
+  skyAR: false,
+  setSkyAR: (skyAR) => set({ skyAR }),
   compareOpen: false,
   toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
   comparePair: ['earth', 'sun'],
