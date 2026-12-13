@@ -40,6 +40,7 @@ for (const [fullName, pdes, e, q, i, om, w, tp, M1, K1] of j.data) {
   })
 }
 comets.sort((a, b) => a.tp - b.tp)
+if (comets.length < 5) throw new Error(`Yalnızca ${comets.length} kuyruklu yıldız geldi; dosya güncellenmedi`)
 
 // Geçmişin parlak kuyruklu yıldızları: gökyüzünde o günlere gidip görmek için.
 // SBDB'nin M1/K1 değerleri çoğunlukla çekirdek ölçümlerinden gelir ve gözle görülen parlaklığı olduğundan sönük verir;

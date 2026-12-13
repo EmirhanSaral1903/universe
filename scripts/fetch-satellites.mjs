@@ -26,5 +26,7 @@ for (const r of rows) {
   const f = r.split(',')
   out.push(idx.map((i) => f[i]).join(','))
 }
+// CelesTrak sınırına takılınca kısa bir uyarı metni döner: eksik listeyle eski dosyanın üzerine yazma
+if (out.length < 5000) throw new Error(`Yalnızca ${out.length - 1} uydu geldi; dosya güncellenmedi`)
 fs.writeFileSync('public/data/satellites.csv', out.join('\n') + '\n')
 console.log(`satellites.csv: ${out.length - 1} uydu, ${(fs.statSync('public/data/satellites.csv').size / 1024).toFixed(0)} KB`)

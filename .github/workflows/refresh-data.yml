@@ -1,0 +1,62 @@
+name: Verileri yenile
+
+# Her pazartesi uydu yörüngelerini (CelesTrak) ve güncel kuyruklu yıldızları (JPL SBDB) indirir;
+# ayın ilk pazartesisi uzay aracı yörüngelerini (JPL Horizons) de yeniler. Değişiklik varsa derleyip
+# test eder ve main dalına gönderir; Vercel bu gönderimle siteyi yeniden yayımlar.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      spacecraft:
+        description: 'Uzay aracı yörüngelerini de yenile'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Uydular (CelesTrak)
+        run: node scripts/fetch-satellites.mjs || echo "::warning::Uydu verisi alınamadı, eski dosya kaldı"
+      - name: Kuyruklu yıldızlar (JPL SBDB)
+        run: node scripts/fetch-comets.mjs || echo "::warning::Kuyruklu yıldız verisi alınamadı, eski dosya kaldı"
+      - name: Uzay araçları (JPL Horizons, ayda bir)
+        run: |
+          if [ "${{ inputs.spacecraft }}" = "true" ] || [ "$(date -u +%d)" -le 7 ]; then
+            node scripts/fetch-spacecraft.mjs || echo "::warning::Uzay aracı verisi alınamadı, eski dosya kaldı"
+          else
+            echo "Ayın ilk haftası değil, atlandı"
+          fi
+
+      - name: Değişiklik var mı
+        id: diff
+        run: |
+          git add public/data
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; git diff --cached --stat; fi
+
+      - name: Derleme ve testler
+        if: steps.diff.outputs.changed == 'true'
+        run: npm run build && npm test
+
+      - name: Gönder
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Veriler yenilendi: $(date -u +%Y-%m-%d)"
+          git push
