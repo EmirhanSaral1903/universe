@@ -1,5 +1,6 @@
 import type { Mode } from '../store'
 import type { L } from './bodies'
+import { tonightSteps } from '../lib/tonight'
 
 /**
  * Rehberli turlar: her adım bir görünüme geçer, bir şey seçer (kamera uçuşunu mevcut görünümler yapar)
@@ -10,6 +11,10 @@ export type TourTarget =
   | { mode: 'stars'; hip?: number; host?: string; planet?: string; sun?: boolean; home?: boolean }
   | { mode: 'galaxy'; object?: string; home?: boolean }
   | { mode: 'cosmos'; object?: string; home?: boolean }
+  /** Gökyüzü: saati ayarla, bir yöne bak, isteğe bağlı bir Messier nesnesini seç */
+  | { mode: 'sky'; jd?: number; az?: number; alt?: number; fov?: number; follow?: 'sun' | 'moon'; dso?: string }
+  /** Boyut karşılaştırma penceresinde iki cisim */
+  | { mode: 'compare'; a: string; b: string }
 
 export interface TourStep {
   target: TourTarget
@@ -24,6 +29,8 @@ export interface Tour {
   name: L
   summary: L
   steps: TourStep[]
+  /** Tur başlarken adımları o anki tarihe ve konuma göre üreten işlev (ör. "Bu gece gökyüzü") */
+  build?: () => TourStep[]
 }
 
 const s = (tr: string, en: string): L => ({ tr, en })
@@ -79,6 +86,32 @@ export const TOURS: Tour[] = [
     ],
   },
 ]
+
+TOURS.push(
+  {
+    id: 'sizes',
+    name: s('Küçükten büyüğe', 'From small to huge'),
+    summary: s('Ay’dan bilinen en büyük yıldızlara, boyutların baş döndüren merdiveni.', 'From the Moon to the largest known stars: the dizzying ladder of sizes.'),
+    steps: [
+      { target: { mode: 'compare', a: 'moon', b: 'earth' }, title: s('Ay ve Dünya', 'The Moon and Earth'), text: s('Ay, Dünya’nın çapının dörtte biri kadar. İçine yaklaşık 50 Ay sığar.', 'The Moon is a quarter of Earth’s diameter. About 50 Moons would fit inside Earth.') },
+      { target: { mode: 'compare', a: 'earth', b: 'jupiter' }, title: s('Dünya ve Jüpiter', 'Earth and Jupiter'), text: s('Jüpiter’in çapı Dünya’nınkinin 11 katı; içine 1.300’den fazla Dünya sığar.', 'Jupiter is 11 times wider than Earth; more than 1,300 Earths would fit inside.') },
+      { target: { mode: 'compare', a: 'jupiter', b: 'sun' }, title: s('Jüpiter ve Güneş', 'Jupiter and the Sun'), text: s('Güneş’in çapı Jüpiter’inkinin 10 katı. Yine de Güneş sıradan, orta boy bir yıldız.', 'The Sun is 10 times wider than Jupiter. Still, it is an ordinary, mid-sized star.') },
+      { target: { mode: 'compare', a: 'sun', b: 'sirius' }, title: s('Güneş ve Sirius', 'The Sun and Sirius'), text: s('Gece gökyüzünün en parlak yıldızı Sirius, Güneş’ten yalnızca 1,7 kat geniş ama 25 kat daha parlak.', 'Sirius, the brightest star in the night sky, is only 1.7 times wider than the Sun but 25 times brighter.') },
+      { target: { mode: 'compare', a: 'sun', b: 'arcturus' }, title: s('Bir kırmızı dev: Arcturus', 'A red giant: Arcturus'), text: s('Yakıtı azalan yıldızlar şişer. Güneş de 5 milyar yıl sonra böyle bir deve dönüşecek.', 'Stars swell as they run low on fuel. The Sun will become a giant like this in 5 billion years.') },
+      { target: { mode: 'compare', a: 'arcturus', b: 'rigel' }, title: s('Mavi üstdev Rigel', 'Blue supergiant Rigel'), text: s('Avcı’nın ayağındaki Rigel, Güneş’ten 79 kat geniş ve 100.000 kat parlak.', 'Rigel, at Orion’s foot, is 79 times wider than the Sun and 100,000 times brighter.') },
+      { target: { mode: 'compare', a: 'rigel', b: 'betelgeuse' }, title: s('Betelgeuse', 'Betelgeuse'), text: s('Güneş’in yerinde olsaydı yüzeyi asteroit kuşağını aşardı. Önümüzdeki 100.000 yıl içinde süpernova olarak patlayacak.', 'In the Sun’s place its surface would reach past the asteroid belt. It will explode as a supernova within the next 100,000 years.'), seconds: 9 },
+      { target: { mode: 'compare', a: 'betelgeuse', b: 'vycma' }, title: s('VY Canis Majoris', 'VY Canis Majoris'), text: s('Bilinen en büyük yıldızlardan. Işık, yüzeyini yaklaşık 6 saatte dolanır; içine 3 milyar Güneş sığar.', 'One of the largest known stars. Light takes almost 6 hours to circle its surface; 3 billion Suns would fit inside.'), seconds: 10 },
+      { target: { mode: 'compare', a: 'neutron', b: 'vycma' }, title: s('İki uç', 'The two extremes'), text: s('Bir şehir büyüklüğündeki nötron yıldızı ile dev bir yıldız arasında 80 milyon kat fark var. İkisi de yıldızların yaşam öyküsünün parçası.', 'A city-sized neutron star and a giant star differ 80 million times in size. Both are chapters in the life story of stars.'), seconds: 10 },
+    ],
+  },
+  {
+    id: 'tonight',
+    name: s('Bu gece gökyüzü', 'Tonight’s sky'),
+    summary: s('Bulunduğun yerden bu gece çıplak gözle görebileceklerin: Ay, gezegenler, parlak yıldızlar ve derin uzay.', 'What you can see with the naked eye tonight from where you are: the Moon, planets, bright stars and deep sky.'),
+    steps: [],
+    build: () => tonightSteps(),
+  },
+)
 
 export const TOUR_MAP = Object.fromEntries(TOURS.map((t) => [t.id, t])) as Record<string, Tour>
 

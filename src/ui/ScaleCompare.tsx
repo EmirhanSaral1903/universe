@@ -56,9 +56,12 @@ export function ScaleCompare() {
   const open = useStore((s) => s.compareOpen)
   const close = useStore((s) => s.toggleCompare)
   const lang = useStore((s) => s.lang)
+  const touring = useStore((s) => s.tour != null)
   const tr = lang === 'tr'
-  const [aId, setA] = useState('earth')
-  const [bId, setB] = useState('sun')
+  const [aId, bId] = useStore((s) => s.comparePair)
+  const setCompare = useStore((s) => s.setCompare)
+  const setA = (v: string) => setCompare(v, bId)
+  const setB = (v: string) => setCompare(aId, v)
   const stage = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(stage)
 
@@ -102,8 +105,7 @@ export function ScaleCompare() {
     const nl = dir > 0 ? hi : lo - 1
     const nh = dir > 0 ? hi + 1 : lo
     if (nl < 0 || nh >= SIZE_BODIES.length || nl === nh) return
-    setA(SIZE_BODIES[nl].id)
-    setB(SIZE_BODIES[nh].id)
+    setCompare(SIZE_BODIES[nl].id, SIZE_BODIES[nh].id)
   }
   const tooSmall = dSmall < 1.5
 
@@ -116,7 +118,7 @@ export function ScaleCompare() {
   )
 
   return (
-    <div className="sc-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className={`sc-backdrop${touring ? ' touring' : ''}`} onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div className="panel sc">
         <div className="sc-head">
           <h2>{tr ? 'Boyut karşılaştırma' : 'Size comparison'}</h2>
@@ -124,7 +126,7 @@ export function ScaleCompare() {
         </div>
         <div className="sc-pick">
           {select(aId, setA)}
-          <button onClick={() => { setA(bId); setB(aId) }} title={tr ? 'Yer değiştir' : 'Swap'}>⇄</button>
+          <button onClick={() => setCompare(bId, aId)} title={tr ? 'Yer değiştir' : 'Swap'}>⇄</button>
           {select(bId, setB)}
           <span className="sc-steps">
             <button onClick={() => step(-1)}>‹ {tr ? 'Küçült' : 'Smaller'}</button>

@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadCatalog } from '../data/stars'
 import { TOURS, TOUR_MAP, type TourTarget } from '../data/tours'
 import { useT } from '../i18n'
-import { useStore } from '../store'
+import { clock, skyLook, useStore } from '../store'
 
 const DEFAULT_SECONDS = 8
 
 /** Adımın hedefine geç: görünümü değiştir ve seçimi yap; kamera uçuşunu ilgili görünüm üstlenir */
 export function applyTarget(t: TourTarget) {
   const st = useStore.getState()
+  if (t.mode === 'compare') {
+    st.setCompare(t.a, t.b)
+    if (!st.compareOpen) st.toggleCompare()
+    return
+  }
+  if (st.compareOpen) st.toggleCompare()
   st.setMode(t.mode)
   const s = useStore.getState()
   switch (t.mode) {
@@ -42,6 +48,18 @@ export function applyTarget(t: TourTarget) {
     case 'cosmos':
       if (t.home) s.goHome()
       else if (t.object) s.selectCosmos(t.object)
+      break
+    case 'sky':
+      if (t.jd != null) {
+        clock.jd = t.jd
+        s.setSpeed(0)
+        if (s.paused) s.togglePause()
+        if (s.reverse) s.toggleReverse()
+      }
+      skyLook.follow = t.follow ?? null
+      if (t.az != null && t.alt != null) skyLook.target = { az: t.az, alt: Math.max(t.alt, 5) }
+      if (t.fov) skyLook.fov = t.fov
+      s.selectSky(t.dso ?? null)
       break
   }
 }
@@ -81,9 +99,11 @@ export function TourMenu() {
             >
               <strong>{tour.name[lang]}</strong>
               <span>{tour.summary[lang]}</span>
-              <small>
-                {tour.steps.length} {t('tourSteps')}
-              </small>
+              {!tour.build && (
+                <small>
+                  {tour.steps.length} {t('tourSteps')}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -102,7 +122,9 @@ export function TourPlayer() {
   const { setTourStep, stopTour, toggleTourPause } = useStore.getState()
   const [elapsed, setElapsed] = useState(0)
   const tour = id ? TOUR_MAP[id] : null
-  const current = tour?.steps[step]
+  // Dinamik turların adımları tur başlarken bir kez üretilir
+  const steps = useMemo(() => (tour ? (tour.build ? tour.build() : tour.steps) : []), [tour])
+  const current = steps[step]
 
   // Adım değişince hedefe geç ve sayacı sıfırla
   useEffect(() => {
@@ -121,37 +143,37 @@ export function TourPlayer() {
   const duration = current?.seconds ?? DEFAULT_SECONDS
   useEffect(() => {
     if (!tour || elapsed < duration) return
-    if (step < tour.steps.length - 1) setTourStep(step + 1)
-  }, [elapsed, duration, step, tour, setTourStep])
+    if (step < steps.length - 1) setTourStep(step + 1)
+  }, [elapsed, duration, step, tour, steps, setTourStep])
 
   // Klavye: ← → adımlar, Esc turu bitirir
   useEffect(() => {
     if (!tour) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return
-      if (e.key === 'ArrowRight') setTourStep(Math.min(step + 1, tour.steps.length - 1))
+      if (e.key === 'ArrowRight') setTourStep(Math.min(step + 1, steps.length - 1))
       else if (e.key === 'ArrowLeft') setTourStep(Math.max(step - 1, 0))
       else if (e.key === 'Escape') stopTour()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [tour, step, setTourStep, stopTour])
+  }, [tour, step, steps, setTourStep, stopTour])
 
   if (!tour || !current) return null
-  const last = step === tour.steps.length - 1
+  const last = step === steps.length - 1
   return (
     <div className="panel tour-player" role="region" aria-label={tour.name[lang]}>
       <div className="tour-head">
         <span className="tour-name">{tour.name[lang]}</span>
         <span className="tour-count">
-          {step + 1} / {tour.steps.length}
+          {step + 1} / {steps.length}
         </span>
         <button className="close" onClick={stopTour} aria-label={t('close')}>×</button>
       </div>
       <h3>{current.title[lang]}</h3>
       <p>{current.text[lang]}</p>
       <div className="tour-progress">
-        {tour.steps.map((_, k) => (
+        {steps.map((_, k) => (
           <button
             key={k}
             className={k < step ? 'done' : k === step ? 'on' : ''}

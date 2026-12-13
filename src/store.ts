@@ -75,6 +75,9 @@ interface State {
   setSkyPass: (p: SkyPassSel | null) => void
   compareOpen: boolean
   toggleCompare: () => void
+  /** Boyut karşılaştırmasındaki iki cisim */
+  comparePair: [string, string]
+  setCompare: (a: string, b: string) => void
   setMode: (m: Mode) => void
   /** Yıldız haritasında seçili yıldızın katalog indeksi */
   selectedStar: number | null
@@ -156,6 +159,8 @@ export const useStore = create<State>((set) => ({
   setSkyPass: (skyPass) => set({ skyPass }),
   compareOpen: false,
   toggleCompare: () => set((s) => ({ compareOpen: !s.compareOpen })),
+  comparePair: ['earth', 'sun'],
+  setCompare: (a, b) => set({ comparePair: [a, b] }),
   observer: savedObserver(),
   setObserver: (observer) => {
     localStorage.setItem('observer', JSON.stringify(observer))
@@ -184,7 +189,7 @@ export const useStore = create<State>((set) => ({
   tourStep: 0,
   tourPaused: false,
   startTour: (tour) => set({ tour, tourStep: 0, tourPaused: false }),
-  stopTour: () => set({ tour: null, tourStep: 0, tourPaused: false }),
+  stopTour: () => set((s) => ({ tour: null, tourStep: 0, tourPaused: false, compareOpen: s.tour ? false : s.compareOpen })),
   setTourStep: (tourStep) => set({ tourStep }),
   toggleTourPause: () => set((s) => ({ tourPaused: !s.tourPaused })),
   showSpacecraft: true,
