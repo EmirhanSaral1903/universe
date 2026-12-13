@@ -56,7 +56,7 @@ const dict = {
   skyNow: { tr: 'Şu an', en: 'Right now' },
   skyBodies: { tr: 'Gökteki cisimler', en: 'In the sky' },
   skyTabNow: { tr: 'Şimdi', en: 'Now' },
-  skyTabSats: { tr: 'Uydu geçişleri', en: 'Satellite passes' },
+  skyTabSats: { tr: 'Uydular', en: 'Satellites' },
   skyTabEvents: { tr: 'Takvim', en: 'Calendar' },
   skyBelow: { tr: 'Ufkun altında', en: 'Below the horizon' },
   skyBelowShort: { tr: 'ufkun altında', en: 'below horizon' },

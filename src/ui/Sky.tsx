@@ -8,6 +8,7 @@ import { poleToScene } from '../lib/orbit'
 import { altAz, bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
 import { SkyPasses } from './SkyPasses'
+import { SkyEvents } from './SkyEvents'
 
 const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
 
@@ -37,7 +38,7 @@ export function SkyPanel() {
   const setObserver = useStore((s) => s.setObserver)
   const [, setTick] = useState(0)
   const [geoError, setGeoError] = useState(false)
-  const [tab, setTab] = useState<'now' | 'sats'>('now')
+  const [tab, setTab] = useState<'now' | 'sats' | 'events'>('now')
 
   useEffect(() => {
     const h = setInterval(() => setTick((x) => x + 1), 1000)
@@ -86,13 +87,14 @@ export function SkyPanel() {
       {geoError && <small className="sky-coords err">{t('skyGeoError')}</small>}
 
       <div className="sky-tabs" role="tablist">
-        {(['now', 'sats'] as const).map((k) => (
+        {(['now', 'sats', 'events'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-            {t(k === 'now' ? 'skyTabNow' : 'skyTabSats')}
+            {t(k === 'now' ? 'skyTabNow' : k === 'sats' ? 'skyTabSats' : 'skyTabEvents')}
           </button>
         ))}
       </div>
       {tab === 'sats' && <SkyPasses />}
+      {tab === 'events' && <SkyEvents />}
       {tab === 'now' && <>
       <h4>{t('skyNow')}</h4>
       <div className="sky-status">
@@ -113,7 +115,7 @@ export function SkyPanel() {
           <button
             key={r.id}
             className={up ? '' : 'below'}
-            onClick={() => (skyLook.target = { az: r.az, alt: Math.max(r.alt, 8) })}
+            onClick={() => (skyLook.follow = null, skyLook.target = { az: r.az, alt: Math.max(r.alt, 8) })}
             title={up ? '' : t('skyBelow')}
           >
             <i style={{ background: b.color }} />
@@ -187,7 +189,7 @@ export function SkyInfo() {
       </dl>
       <button
         className="back"
-        onClick={() => (skyLook.target = { az: pos.az, alt: Math.max(pos.alt, 5) })}
+        onClick={() => (skyLook.follow = null, skyLook.target = { az: pos.az, alt: Math.max(pos.alt, 5) })}
       >
         {t('dsoLookAt')}
       </button>

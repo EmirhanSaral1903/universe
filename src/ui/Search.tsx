@@ -146,7 +146,7 @@ function search(qRaw: string, lang: 'tr' | 'en', cat: Catalog | null, t: ReturnT
         s.selectSky(o.id)
         const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
         const p = altAz(poleToScene(o.ra, o.dec), f)
-        skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
+        skyLook.follow = null, skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
       },
     })
   }

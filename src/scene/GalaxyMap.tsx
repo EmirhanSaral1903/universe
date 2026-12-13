@@ -508,7 +508,7 @@ function MessierLayer() {
     useStore.getState().selectSky(id)
     const f = horizonFrame(s.observer.lat, s.observer.lon, clock.jd)
     const p = altAz(poleToScene(ra, dec), f)
-    skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
+    skyLook.follow = null, skyLook.target = { az: p.az, alt: Math.max(p.alt, 5) }
   }
   return (
     <>

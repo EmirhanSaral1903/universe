@@ -467,3 +467,6 @@ div.credits a:hover { text-decoration: underline; }
 .sky-sat-label { font-size: 12px; color: #fff; transform: translate(8px, -8px); white-space: nowrap; text-shadow: 0 0 4px #000; font-weight: 500; }
 .sky-sat-label.shadow { color: var(--muted); font-weight: 400; }
 .sky-panel { width: 250px; overflow-x: hidden; box-sizing: border-box; }
+.sky-pass .name { font-size: 12px; color: #fff; }
+.sky-panel button.sky-pass.eclipse.big .name { color: var(--accent); font-weight: 500; }
+.sky-passes h4 { margin-top: 4px; }

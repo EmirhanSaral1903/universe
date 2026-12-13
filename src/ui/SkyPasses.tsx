@@ -61,7 +61,7 @@ export function SkyPasses() {
     if (st.reverse) st.toggleReverse()
     setSkyPass({ norad: feat.norad, label: feat.name[lang], start: p.start.jd, end: p.end.jd })
     // Geçişin ortasına, en yüksek noktaya doğru bak
-    skyLook.target = { az: p.max.az, alt: Math.min(Math.max(p.max.alt * 0.6, 15), 55) }
+    skyLook.follow = null, skyLook.target = { az: p.max.az, alt: Math.min(Math.max(p.max.alt * 0.6, 15), 55) }
   }
 
   return (

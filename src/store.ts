@@ -5,6 +5,7 @@ import type { Object3D } from 'three'
 
 export const SPEEDS = [
   { days: 1 / 86400, tr: 'Gerçek zaman', en: 'Real time' },
+  { days: 1 / 1440, tr: '1 dk/sn', en: '1 min/s' },
   { days: 1 / 24, tr: '1 saat/sn', en: '1 hour/s' },
   { days: 1, tr: '1 gün/sn', en: '1 day/s' },
   { days: 7, tr: '1 hafta/sn', en: '1 week/s' },
@@ -21,7 +22,14 @@ export const registry = new Map<string, Object3D>()
 export type Mode = 'solar' | 'stars' | 'galaxy' | 'cosmos' | 'sky'
 
 /** Gökyüzü görünümünde bakış yönü ve görüş açısı (her karede değiştiği için React state'i dışında) */
-export const skyLook = { az: 180, alt: 25, fov: 70, target: null as { az: number; alt: number } | null }
+export const skyLook = {
+  az: 180,
+  alt: 25,
+  fov: 70,
+  target: null as { az: number; alt: number } | null,
+  /** Bakışın sürekli izlediği cisim (tutulma izlerken); sürükleyince bırakılır */
+  follow: null as 'sun' | 'moon' | null,
+}
 
 export interface Observer {
   /** Hazır konum kimliği ya da 'here' (tarayıcının verdiği konum) */
@@ -132,7 +140,7 @@ export const useStore = create<State>((set) => ({
         : {
             mode, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
-            ...(mode === 'sky' && s.speedIndex > 1 ? { speedIndex: 0 } : {}),
+            ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
     ),
   skySelected: null,
@@ -165,7 +173,7 @@ export const useStore = create<State>((set) => ({
   selected: null,
   paused: false,
   reverse: false,
-  speedIndex: 2,
+  speedIndex: 3,
   showOrbits: true,
   tour: null,
   tourStep: 0,
