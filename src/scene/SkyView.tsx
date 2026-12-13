@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Html, useTexture } from '@react-three/drei'
+import { useTexture } from '@react-three/drei'
+import { Html } from '../vendor/drei-html'
 import * as THREE from 'three'
 import { BODIES, BODY_MAP } from '../data/bodies'
 import { KIND_COLOR, MESSIER, type Messier, type MessierKind } from '../data/messier'

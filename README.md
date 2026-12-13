@@ -56,18 +56,27 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - Seçilen şehirden (ya da konumundan) ve saatten **gerçek gökyüzü**: yıldızlar, gezegenler, evreli Ay, Güneş
 - Gündüz, alacakaranlık ve gece gök rengi; geceleri Samanyolu ve takımyıldızlar; ufuk ve yön işaretleri
 - **110 Messier nesnesi** tür simgeleriyle (galaksi, bulutsu, küme); uzaklık, parlaklık, görünen boyut,
-  şu anki yükseklik ve nasıl görüleceği; aramada `M13`, `NGC 6720` gibi adlar
+  şu anki yükseklik ve nasıl görüleceği; Wikimedia Commons fotoğrafı; aramada `M13`, `NGC 6720` gibi adlar
+- **Uydu geçişleri**: ISS, Tiangong ve Hubble'ın seçilen yerden 7 günlük geçişleri (görünürlük, parlaklık, yön);
+  geçişe tıklayınca gökyüzünde izi ve uydunun kendisi
+- **Takvim**: önümüzdeki 10 yılın Güneş ve Ay tutulmaları (buradan görünürlük, örtülme, saatler; gökyüzünde
+  kararan gün ışığı ve bakır renkli Ay ile canlandırma), meteor yağmurları (beklenen sayı, Ay ışığı, radyanttan
+  dağılan kayan yıldızlar) ve gezegen olayları (karşı konum, en büyük uzanım, yakınlaşma)
 
 ### Boyut karşılaştırma
 - Nötron yıldızından VY Canis Majoris'e 28 cisim yan yana gerçek oranlarında; çap ve hacim oranı,
   basamak basamak büyütme
+- Gezegen, yıldız, galaksi ve Messier panellerinde **oraya yolculuk** süreleri: ışık, Parker Güneş Sondası,
+  Voyager 1 ve yolcu uçağı hızıyla
 
 ### Rehberli turlar
-- **Dünya'dan evrenin sınırına** (12 adım), **Gezegenler turu** ve **Başka dünyalar** (ötegezegenler)
+- **Dünya'dan evrenin sınırına** (12 adım), **Gezegenler turu**, **Başka dünyalar** (ötegezegenler),
+  **Küçükten büyüğe** (boyut karşılaştırması) ve **Bu gece gökyüzü** (konuma ve tarihe göre o gece görülebilecekler)
 - Adımlar kendiliğinden ilerler; duraklatma, ← / → ve Esc ile kontrol
-- Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`
+- Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`, `?tour=sizes`, `?tour=tonight`
 
-Türkçe / İngilizce arayüz.
+Türkçe / İngilizce arayüz. Telefonda liste ve gökyüzü paneli alttan açılır; uygulama ana ekrana eklenebilir
+(PWA) ve bir kez açıldıktan sonra bağlantı olmadan da çalışır.
 
 ## Çalıştırma
 
@@ -75,6 +84,15 @@ Türkçe / İngilizce arayüz.
 npm install
 npm run dev
 ```
+
+## Testler
+
+```bash
+npm test
+```
+
+Tutulmaları, gezegen olaylarını, meteor doruklarını ve gökyüzü geometrisini bilinen sonuçlarla karşılaştırır
+(ağ bağlantısı gerekmez). GitHub Actions her gönderimde tür denetimi, derleme ve testleri çalıştırır.
 
 ## Doğruluk
 
@@ -128,3 +146,6 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Asteroitler ve kuyruklu yıldızlar: [JPL Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html)
 - Yapay uydular: [CelesTrak](https://celestrak.org/) GP verisi
 - Messier kataloğu: SEDS Messier verisi ve Wikipedia *Messier object* tablosu
+- Meteor yağmurları: Uluslararası Meteor Örgütü (IMO) takvimi
+- Messier fotoğrafları: Wikipedia sayfa özetleri üzerinden Wikimedia Commons (lisanslar görsele göre değişir; her görsel kaynağına bağlanır)
+- `src/vendor/drei-html.js`: @react-three/drei `Html` bileşeninin küçük bir düzeltmeyle kopyası (MIT)

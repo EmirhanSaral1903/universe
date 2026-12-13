@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Html, Line } from '@react-three/drei'
+import { Line } from '@react-three/drei'
+import { Html } from '../vendor/drei-html'
 import * as THREE from 'three'
 import type { Line2, LineGeometry } from 'three-stdlib'
 import { BODY_MAP } from '../data/bodies'

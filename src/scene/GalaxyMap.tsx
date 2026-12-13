@@ -9,7 +9,7 @@ import {
 import { GAL } from '../lib/galactic'
 import { BLUE, CORE, KPC, PINK, WARM, WHITE, buildModel, diskAxes, DETAIL, cloud, gauss, push, type Cloud } from './galaxyModels'
 import { clock, skyLook, useStore } from '../store'
-import { Html } from '@react-three/drei'
+import { Html } from '../vendor/drei-html'
 import { KIND_COLOR, MESSIER } from '../data/messier'
 import { poleToScene } from '../lib/orbit'
 import { altAz, horizonFrame } from '../lib/sky'

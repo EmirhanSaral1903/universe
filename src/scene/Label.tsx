@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Html } from '@react-three/drei'
+import { Html } from '../vendor/drei-html'
 import { useFrame } from '@react-three/fiber'
 import { Vector3, type Group } from 'three'
 import type { Body } from '../data/bodies'
