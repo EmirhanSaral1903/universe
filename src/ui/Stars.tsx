@@ -6,6 +6,7 @@ import {
 } from '../data/stars'
 import { useT } from '../i18n'
 import { ExoSystem, FAMOUS_HOSTS } from './Exoplanets'
+import { LY_KM, TravelTimes } from './Travel'
 import { useStore } from '../store'
 
 function useFmt(lang: Lang) {
@@ -237,6 +238,7 @@ export function StarPanel() {
           </div>
         ))}
       </dl>
+      {st.distPc > 0 && <TravelTimes km={ly * LY_KM} />}
 
       {st.host != null && <ExoSystem cat={cat} star={st} />}
 

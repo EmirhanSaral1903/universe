@@ -3,6 +3,7 @@ import type { Lang } from '../data/bodies'
 import { GALAXY_MAP, GC_POS, GLY, objectPosition } from '../data/galaxy'
 import { useT } from '../i18n'
 import { useStore } from '../store'
+import { LY_KM, TravelTimes } from './Travel'
 
 function useFmt(lang: Lang) {
   const loc = lang === 'tr' ? 'tr-TR' : 'en-US'
@@ -90,6 +91,7 @@ export function GalaxyPanel() {
           </div>
         ))}
       </dl>
+      {o.distLy ? <TravelTimes km={o.distLy * LY_KM} /> : null}
       {(o.id === 'localgroup' || o.id === 'milkyway') && (
         <div className="jump">
           <button className="back" onClick={() => setMode('cosmos')}>{t('openCosmos')} →</button>

@@ -9,6 +9,8 @@ import { altAz, bodyAltAz, compass, horizonFrame, moonPhase } from '../lib/sky'
 import { clock, skyLook, useStore } from '../store'
 import { SkyPasses } from './SkyPasses'
 import { SkyEvents } from './SkyEvents'
+import { LY_KM, TravelTimes } from './Travel'
+import { WikiPhoto } from './wiki'
 
 const IDS = ['sun', 'moon', ...BODIES.filter((b) => b.kind === 'planet' && b.id !== 'earth').map((b) => b.id)]
 
@@ -178,6 +180,7 @@ export function SkyInfo() {
           <div className="type">{o.name[lang] ? `Messier ${o.m} · ` : ''}{KIND_NAME[o.kind][lang]}</div>
         </div>
       </header>
+      <WikiPhoto title={`Messier_${o.m}`} alt={o.name[lang] || `Messier ${o.m}`} />
       <p className="desc">{KIND_ABOUT[o.kind][lang]}</p>
       <dl className="stats">
         {rows.map(([k, v]) => (
@@ -187,6 +190,7 @@ export function SkyInfo() {
           </div>
         ))}
       </dl>
+      <TravelTimes km={o.distLy * LY_KM} />
       <button
         className="back"
         onClick={() => (skyLook.follow = null, skyLook.target = { az: pos.az, alt: Math.max(pos.alt, 5) })}
