@@ -13,6 +13,7 @@ import { DETAIL } from './galaxyModels'
 import { Starfield } from './Starfield'
 import { Satellites } from './Satellites'
 import { SmallBodies } from './SmallBodies'
+import { HohmannView } from './Hohmann'
 import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
 import { capture } from '../lib/share'
@@ -115,6 +116,7 @@ export function Scene() {
           <SmallBodies />
           <Satellites />
           <Spacecraft />
+          <HohmannView />
         </>
       ) : (
         <Suspense fallback={null}>

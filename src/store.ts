@@ -4,6 +4,7 @@ import { worldFrame, type SkyWorld } from './lib/sky'
 import { WORLD_MAP } from './data/worlds'
 import type { GameTarget } from './lib/skyGame'
 import type { NeoTrack } from './lib/neo'
+import type { Transfer } from './lib/hohmann'
 import { dateToJD } from './lib/orbit'
 import type { Object3D } from 'three'
 
@@ -156,6 +157,11 @@ interface State {
   /** Gökyüzünde izi çizilen yakın geçiş asteroidi (Horizons efemerisi) */
   skyNeo: NeoTrack | null
   setSkyNeo: (t: NeoTrack | null) => void
+  /** Hohmann transferi oyuncağı: panel açık mı ve gösterilen transfer */
+  hohmannOpen: boolean
+  setHohmannOpen: (on: boolean) => void
+  hohmann: Transfer | null
+  setHohmann: (t: Transfer | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
@@ -260,6 +266,10 @@ export const useStore = create<State>((set) => ({
   setSkyComet: (skyComet) => set({ skyComet }),
   skyNeo: null,
   setSkyNeo: (skyNeo) => set({ skyNeo }),
+  hohmannOpen: false,
+  setHohmannOpen: (hohmannOpen) => set(hohmannOpen ? { hohmannOpen } : { hohmannOpen, hohmann: null }),
+  hohmann: null,
+  setHohmann: (hohmann) => set({ hohmann }),
   observations: (() => {
     try {
       const a = JSON.parse(localStorage.getItem('observations') ?? '[]')

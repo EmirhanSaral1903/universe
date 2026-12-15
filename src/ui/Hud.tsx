@@ -6,6 +6,7 @@ import { FEATURED_SATS, isSatellite } from '../data/satellites'
 import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBodies'
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
+import { HohmannButton } from './Hohmann'
 import { ScopeButton } from './Scope'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
@@ -131,6 +132,7 @@ export function TopBar() {
             ]}
           />
         )}
+        {solar && <HohmannButton />}
         {mode === 'stars' && (
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}

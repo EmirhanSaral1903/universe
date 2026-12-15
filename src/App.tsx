@@ -11,6 +11,7 @@ import { TourPlayer } from './ui/Tour'
 import { ScaleCompare } from './ui/ScaleCompare'
 import { ReminderToast } from './ui/Remind'
 import { SkyGameOverlay } from './ui/SkyGame'
+import { HohmannPanel } from './ui/Hohmann'
 import { ScopeOverlay } from './ui/Scope'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
@@ -32,6 +33,7 @@ export default function App() {
   const mode = useStore((s) => s.mode)
   const solar = mode === 'solar'
   const touring = useStore((s) => s.tour != null)
+  const hohmannOpen = useStore((s) => s.hohmannOpen)
   const [webgl] = useState(hasWebGL)
   // Dar ekranlarda liste/panel alttan açılan bir sayfa olarak gösterilir; bir seçim yapılınca kapanır
   const [listOpen, setListOpen] = useState(false)
@@ -78,7 +80,7 @@ export default function App() {
       <Search />
       {/* Tur sırasında yan paneller kapanır; açıklamayı tur kartı verir */}
       {!touring && (solar ? <BodyList /> : mode === 'stars' ? <StarList /> : mode === 'galaxy' ? <GalaxyList /> : mode === 'sky' ? <SkyPanel /> : <CosmosList />)}
-      {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
+      {!touring && (solar ? (hohmannOpen ? <HohmannPanel /> : <InfoPanel />) : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
       {(solar || mode === 'sky') && !touring && <TimeBar />}
       <ReminderToast />
       {mode === 'sky' && !touring && <ScopeOverlay />}
