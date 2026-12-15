@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { loadRoverStatus, type RoverId } from '../lib/rovers'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Html } from '../vendor/drei-html'
@@ -22,7 +23,29 @@ function localPos(f: MoonFeature, r: number) {
 
 export function SurfaceFeatures({ body, radius }: { body: string; radius: number }) {
   const on = useStore((s) => s.selected === body && s.showLabels)
-  return on && SURFACE_FEATURES[body] ? <Features list={SURFACE_FEATURES[body]} radius={radius} /> : null
+  const live = useRoverPositions(on && body === 'mars')
+  const list = useMemo(
+    () => (SURFACE_FEATURES[body] ?? []).map((f) => (live[f.id] ? { ...f, ...live[f.id] } : f)),
+    [body, live],
+  )
+  return on && SURFACE_FEATURES[body] ? <Features list={list} radius={radius} /> : null
+}
+
+/** Çalışan gezginlerin güncel konumu (iniş yeri yerine): JPL harita katmanından */
+function useRoverPositions(on: boolean) {
+  const [live, setLive] = useState<Record<string, { lat: number; lon: number }>>({})
+  useEffect(() => {
+    if (!on) return
+    let alive = true
+    for (const id of ['perseverance', 'curiosity'] as RoverId[]) {
+      loadRoverStatus(id).then(
+        (s) => alive && setLive((m) => ({ ...m, [id]: { lat: s.lat, lon: s.lon } })),
+        () => {},
+      )
+    }
+    return () => void (alive = false)
+  }, [on])
+  return live
 }
 
 function Features({ list, radius }: { list: MoonFeature[]; radius: number }) {
