@@ -654,5 +654,5 @@ button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
 .scope-bar small.err { color: #ff9f8a; }
 .scope-bar .close { position: absolute; top: 4px; right: 6px; }
 .scope-mirror { transform: scaleX(-1); }
-.scope-mirror > div:not(:first-child) > * { scale: -1 1; }
+.scope-mirror > div:not(:first-child) > div > * { scale: -1 1; }
 @media (max-width: 720px) { .scope-bar { bottom: 150px; } }
