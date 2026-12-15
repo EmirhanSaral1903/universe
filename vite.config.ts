@@ -1,8 +1,21 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+import jpl from './api/jpl'
+
+/** Geliştirme sunucusunda /api/jpl: Vercel işlevinin aynısı */
+const devApi = {
+  name: 'dev-api',
+  configureServer(server: { middlewares: { use: (p: string, h: (req: unknown, res: unknown) => void) => void } }) {
+    server.middlewares.use('/api/jpl', (req, res) => {
+      const r = req as { url: string; originalUrl?: string }
+      void jpl({ url: r.originalUrl ?? r.url }, res as Parameters<typeof jpl>[1])
+    })
+  },
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devApi],
   build: {
     // three.js tek başına ~740 kB; bölünemez, uyarı sınırını ona göre ayarla
     chunkSizeWarningLimit: 800,

@@ -3,6 +3,7 @@ import type { L, Lang } from './data/bodies'
 import { worldFrame, type SkyWorld } from './lib/sky'
 import { WORLD_MAP } from './data/worlds'
 import type { GameTarget } from './lib/skyGame'
+import type { NeoTrack } from './lib/neo'
 import { dateToJD } from './lib/orbit'
 import type { Object3D } from 'three'
 
@@ -152,6 +153,9 @@ interface State {
   /** Gökyüzünde işaretlenen kuyruklu yıldız (comets.json kimliği) */
   skyComet: string | null
   setSkyComet: (id: string | null) => void
+  /** Gökyüzünde izi çizilen yakın geçiş asteroidi (Horizons efemerisi) */
+  skyNeo: NeoTrack | null
+  setSkyNeo: (t: NeoTrack | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
@@ -254,6 +258,8 @@ export const useStore = create<State>((set) => ({
     set({ bortle })
   },
   setSkyComet: (skyComet) => set({ skyComet }),
+  skyNeo: null,
+  setSkyNeo: (skyNeo) => set({ skyNeo }),
   observations: (() => {
     try {
       const a = JSON.parse(localStorage.getItem('observations') ?? '[]')
@@ -341,7 +347,7 @@ export const useStore = create<State>((set) => ({
       const lat = skySite({ ...s, skyWorld, worldPlace }).lat
       skyLook.target = { az: lat < 0 ? 0 : 180, alt: 25 }
       // Başka dünyada Dünya'ya özgü seçimler (uydu geçişi, meteor, kuyruklu yıldız) kapanır
-      return { skyWorld, worldPlace, ...(skyWorld !== 'earth' ? { skyPass: null, skyMeteor: null, skyComet: null } : {}) }
+      return { skyWorld, worldPlace, ...(skyWorld !== 'earth' ? { skyPass: null, skyMeteor: null, skyComet: null, skyNeo: null } : {}) }
     }),
   selectedStar: null,
   selectStar: (selectedStar) => set((s) => (s.selectedStar === selectedStar ? {} : { selectedStar, selectedPlanet: null })),

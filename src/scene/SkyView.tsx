@@ -23,6 +23,7 @@ import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
 import { arCamera } from '../lib/arCamera'
 import { gameNow, pointsFor } from '../lib/skyGame'
+import { topocentric, trackAt, type TrackPoint } from '../lib/neo'
 import { VARIABLE_BY_HIP, varMag, type VarStar } from '../lib/variables'
 import { EYEPIECE_MAP, INSTRUMENT_MAP, scopeView, type ScopeView } from '../lib/telescope'
 import { bortleClass } from '../lib/bortle'
@@ -1312,6 +1313,85 @@ function SkyComets() {
 }
 
 // ---------------------------------------------------------------------------
+// Yakın geçiş asteroidi: ±2 günlük iz, saat işaretleri ve şimdiki konum
+// ---------------------------------------------------------------------------
+
+const NEO_R = BODY_R * 0.95
+
+function NeoTrackView() {
+  const track = useStore((s) => s.skyNeo)
+  const lang = useStore((s) => s.lang)
+  const n = track?.points.length ?? 0
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(n, 2) * 3), 3))
+    return g
+  }, [n])
+  // Her 6 saatte bir işaret (iz 20 dakikalık adımlarla: 18 adımda bir)
+  const ticks = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(Math.ceil(n / 18), 1) * 3), 3))
+    return g
+  }, [n])
+  const head = useRef<THREE.Sprite>(null!)
+  const label = useRef<HTMLDivElement>(null)
+  const texture = dotTexture()
+  const cur = useMemo<TrackPoint>(() => ({ jd: 0, dir: new THREE.Vector3(), km: 0, mag: null }), [])
+  const v = useMemo(() => new THREE.Vector3(), [])
+  const lastUp = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame(() => {
+    if (!track || !head.current) return
+    const up = skyNow.frame.up
+    // İz gözlem yerine bağlı (paralaks): başucu değiştiğinde yeniden çiz
+    if (lastUp.distanceToSquared(up) > 1e-8) {
+      lastUp.copy(up)
+      const pos = line.getAttribute('position') as THREE.BufferAttribute
+      const tp = ticks.getAttribute('position') as THREE.BufferAttribute
+      track.points.forEach((p, k) => {
+        topocentric(p, up, v).multiplyScalar(NEO_R)
+        pos.setXYZ(k, v.x, v.y, v.z)
+        if (k % 18 === 0) tp.setXYZ(k / 18, v.x, v.y, v.z)
+      })
+      pos.needsUpdate = true
+      tp.needsUpdate = true
+      line.computeBoundingSphere()
+    }
+    const p = trackAt(track, clock.jd, cur)
+    head.current.visible = !!p
+    if (label.current) label.current.style.display = p ? '' : 'none'
+    if (!p) return
+    topocentric(p, up, v)
+    head.current.position.copy(v).multiplyScalar(NEO_R)
+    if (label.current) {
+      const ld = p.km / 384400
+      const tr = lang === 'tr'
+      const num = (x: number, d: number) => x.toLocaleString(tr ? 'tr-TR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d })
+      label.current.textContent = `${track.name} · ${num(ld, ld < 10 ? 2 : 1)} ${tr ? 'Ay uzaklığı' : 'LD'}${p.mag != null ? ` · ${num(p.mag, 1)} ${tr ? 'kadir' : 'mag'}` : ''}`
+    }
+  })
+
+  if (!track) return null
+  return (
+    <group>
+      <line>
+        <primitive object={line} attach="geometry" />
+        <lineBasicMaterial color="#ff9f6b" transparent opacity={0.55} depthWrite={false} toneMapped={false} />
+      </line>
+      <points geometry={ticks}>
+        <pointsMaterial color="#ffd2b8" size={5} sizeAttenuation={false} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+      </points>
+      <sprite ref={head} scale={0.009} renderOrder={6}>
+        <spriteMaterial map={texture} color="#ffb48a" sizeAttenuation={false} transparent depthWrite={false} toneMapped={false} />
+        <Html zIndexRange={[13, 0]} style={{ pointerEvents: 'none' }}>
+          <div ref={label} className="sky-sat-label neo" />
+        </Html>
+      </sprite>
+    </group>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Meteor yağmuru: radyant işareti ve radyanttan dağılan kayan yıldızlar
 // ---------------------------------------------------------------------------
 
@@ -1460,6 +1540,7 @@ export function SkyView() {
       {earth && <SkySatellites />}
       {earth && <SkyComets />}
       {earth && <MeteorShowerView />}
+      {earth && <NeoTrackView />}
       <Ground />
       <Cardinals />
     </>

@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Vector3 } from 'three'
 import { BODY_MAP } from '../data/bodies'
 import { findEclipses, type Eclipse } from '../lib/eclipses'
 import { bestViewing, planetEvents, upcomingShowers, type PlanetEvent, type ShowerEvent } from '../lib/events'
 import { jdToDate } from '../lib/orbit'
-import { compass } from '../lib/sky'
-import { clock, skyLook, useStore } from '../store'
+import { altAz, compass, planetDirection } from '../lib/sky'
+import { clock, siteFrame, skyLook, useStore } from '../store'
 import { jdToMs, type Reminder } from '../lib/reminders'
 import { skyLink } from '../lib/share'
 import { RemindNote, RemindRow } from './Remind'
 import { VARIABLES, algolMinima, nextExtremum, nextMinimum, starAltAz, varMag, type VarStar } from '../lib/variables'
 import { useCatalog } from '../data/stars'
+import { LD_KM, loadApproaches, loadTrack, sizeRange, topocentric, type Approach } from '../lib/neo'
 import { bestWindow, cometOutlook, cometShortName, famousPeak, loadComets, type Comet, type CometData } from '../lib/comets'
 
 const YEARS = 10
@@ -26,7 +28,7 @@ function eclipseName(e: Eclipse, tr: boolean) {
   return `${k} ${sun ? (tr ? 'Güneş tutulması' : 'solar eclipse') : tr ? 'Ay tutulması' : 'lunar eclipse'}`
 }
 
-type Section = 'planets' | 'meteors' | 'eclipses' | 'comets' | 'variables'
+type Section = 'planets' | 'meteors' | 'eclipses' | 'comets' | 'variables' | 'neo'
 
 /** Takvim sekmesi: gezegen olayları, meteor yağmurları ve tutulmalar */
 export function SkyEvents() {
@@ -39,6 +41,7 @@ export function SkyEvents() {
     eclipses: tr ? 'Tutulmalar' : 'Eclipses',
     comets: tr ? 'Kuyruklu' : 'Comets',
     variables: tr ? 'Değişen' : 'Variables',
+    neo: tr ? 'Asteroit' : 'Asteroids',
   }
   return (
     <>
@@ -54,6 +57,7 @@ export function SkyEvents() {
       {section === 'eclipses' && <Eclipses />}
       {section === 'comets' && <Comets />}
       {section === 'variables' && <Variables />}
+      {section === 'neo' && <NearEarth />}
     </>
   )
 }
@@ -525,6 +529,96 @@ function Variables() {
         {tr
           ? 'Algol’ü yakınındaki Almach (2,1) ve ε Persei (2,9) ile karşılaştırın: minimumda belirgin biçimde sönükleşir. Efemerisler GCVS’den; minimum saatleri yarım saat, Mira’nın tarihleri birkaç hafta kayabilir. Betelgeuse için gösterilen eğri kaba bir modeldir.'
           : 'Compare Algol with nearby Almach (2.1) and ε Persei (2.9): at minimum it is clearly fainter. Ephemerides from GCVS; minimum times may be off by up to half an hour, Mira’s dates by a few weeks. The Betelgeuse curve is a rough model.'}
+      </p>
+    </div>
+  )
+}
+
+const sunV = new Vector3()
+
+/** Yakın geçiş asteroitleri: önümüzdeki 60 günde 19 Ay uzaklığından yakına gelenler */
+function NearEarth() {
+  const { tr, dayTime, fmt } = useFormat()
+  const selected = useStore((s) => s.skyNeo)
+  const setNeo = useStore((s) => s.setSkyNeo)
+  const [list, setList] = useState<Approach[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => {
+    loadApproaches().then(setList, () => setFailed(true))
+  }, [])
+  const size = (a: Approach) => {
+    if (a.diameter) return a.diameter >= 1 ? `${fmt(a.diameter, 1)} km` : `${fmt(a.diameter * 1000)} m`
+    const [lo, hi] = sizeRange(a.h)
+    const r = (m: number) => (m >= 1000 ? `${fmt(m / 1000, 1)} km` : `${fmt(m < 100 ? Math.round(m) : Math.round(m / 10) * 10)} m`)
+    return `${r(lo)}–${r(hi)}`
+  }
+  const dist = (km: number) => {
+    const ld = km / LD_KM
+    return `${fmt(ld, ld < 10 ? 2 : 1)} ${tr ? 'Ay uzaklığı' : 'lunar distances'} (${fmt(km / 1e6, 2)} ${tr ? 'milyon km' : 'million km'})`
+  }
+  const go = (a: Approach) => {
+    setBusy(a.des)
+    setErr(null)
+    loadTrack(a).then(
+      (t) => {
+        setBusy(null)
+        setNeo(t)
+        // En yakın anın çevresinde, karanlıkta ve ufkun üstünde en parlak an; yoksa en yakın an
+        let best = { jd: a.jd, score: -1e9, az: 0, alt: 0 }
+        for (const p of t.points) {
+          const f = siteFrame(p.jd)
+          const d = topocentric(p, f.up)
+          const pos = altAz(d, f)
+          const sun = altAz(planetDirection('sun', p.jd, sunV), f).alt
+          const score = (pos.alt > 10 ? 0 : -100) + (sun < -12 ? 0 : -50) - (p.mag ?? 30) - Math.abs(p.jd - a.jd) * 0.5
+          if (score > best.score) best = { jd: p.jd, score, az: pos.az, alt: pos.alt }
+        }
+        setTime(best.jd, 1)
+        skyLook.follow = null
+        skyLook.target = { az: best.az, alt: Math.max(best.alt, 8) }
+        skyLook.fov = 30
+      },
+      () => {
+        setBusy(null)
+        setErr(a.des)
+      },
+    )
+  }
+  return (
+    <div className="sky-passes">
+      {!list && !failed && <p className="sky-note">{tr ? 'JPL’den yükleniyor…' : 'Loading from JPL…'}</p>}
+      {failed && <p className="sky-note err">{tr ? 'Yakın geçiş verisi alınamadı (bağlantı ya da JPL).' : 'Could not load close-approach data (network or JPL).'}</p>}
+      {list && list.length === 0 && <p className="sky-note">{tr ? 'Önümüzdeki 60 günde yakın geçiş yok.' : 'No close approaches in the next 60 days.'}</p>}
+      {list?.map((a) => {
+        const close = a.km < LD_KM
+        return (
+          <button key={a.des + a.jd} className={`sky-pass${selected?.des === a.des ? ' on' : ''}${close ? ' big' : ''}`} onClick={() => go(a)} disabled={busy === a.des}>
+            <span className="when">
+              <b>{dayTime(a.jd)}</b> {a.name}
+            </span>
+            <span className="name">
+              {dist(a.km)}
+              {close && <em> · {tr ? 'Ay’dan yakın!' : 'closer than the Moon!'}</em>}
+            </span>
+            <span className="path">
+              {tr ? 'Çap' : 'Size'} ~{size(a)} · {fmt(a.v, 1)} km/{tr ? 'sn' : 's'}
+              {busy === a.des ? ` · ${tr ? 'iz yükleniyor…' : 'loading track…'}` : ''}
+              {err === a.des ? ` · ${tr ? 'iz alınamadı' : 'track unavailable'}` : ''}
+            </span>
+          </button>
+        )
+      })}
+      {selected && (
+        <button className="sky-pass clear" onClick={() => setNeo(null)}>
+          {tr ? 'Asteroit izini kaldır' : 'Clear asteroid track'}
+        </button>
+      )}
+      <p className="sky-note">
+        {tr
+          ? 'Liste NASA/JPL Close Approach verisinden, gökteki iz JPL Horizons efemerisinden (bulunduğunuz yere göre paralaks düzeltmeli; konumunuz gönderilmez). Bu asteroitlerin çoğu 15–22 kadir: ancak teleskopla görülür. Çap, parlaklıktan tahmin edilir. Yörüngede 6 saatte bir nokta var.'
+          : 'List from NASA/JPL Close Approach data, sky track from the JPL Horizons ephemeris (corrected for parallax at your location; your location is not sent). Most of these are magnitude 15–22: telescope only. Sizes are estimated from brightness. Dots mark every 6 hours.'}
       </p>
     </div>
   )
