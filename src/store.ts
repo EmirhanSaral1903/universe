@@ -57,6 +57,8 @@ export function siteFrame(jd: number) {
   return worldFrame(s.world, s.lat, s.lon, jd)
 }
 
+let scopeReturnFov = 70
+
 export interface Observation {
   /** 'planet:jupiter', 'dso:m42', 'star:<hip>' */
   key: string
@@ -134,6 +136,9 @@ interface State {
   observations: Observation[]
   logObservation: (o: Omit<Observation, 'at'>) => void
   removeObservation: (at: number) => void
+  /** Teleskop görünümü: alet ve göz merceği (kapalıysa null) */
+  scope: { inst: string; ep: string } | null
+  setScope: (s: { inst: string; ep: string } | null) => void
   /** "Gökte bul" oyunu */
   skyGame: SkyGameState | null
   startSkyGame: (targets: GameTarget[]) => void
@@ -230,7 +235,7 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, skyAR: false, skyCam: false, skyGame: null, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
+            mode, skyAR: false, skyCam: false, skyGame: null, scope: null, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
@@ -268,6 +273,15 @@ export const useStore = create<State>((set) => ({
       const observations = s.observations.filter((x) => x.at !== at)
       localStorage.setItem('observations', JSON.stringify(observations))
       return { observations }
+    }),
+  scope: null,
+  setScope: (scope) =>
+    set((s) => {
+      // Açılırken eski görüş açısı saklanır, kapanınca geri gelir
+      if (scope && !s.scope) scopeReturnFov = skyLook.fov
+      if (!scope && s.scope) skyLook.fov = scopeReturnFov
+      if (scope) localStorage.setItem('scope', JSON.stringify(scope))
+      return { scope }
     }),
   skyGame: null,
   startSkyGame: (targets) =>

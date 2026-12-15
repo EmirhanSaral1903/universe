@@ -6,6 +6,7 @@ import { FEATURED_SATS, isSatellite } from '../data/satellites'
 import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBodies'
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
+import { ScopeButton } from './Scope'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
 import { SPEEDS, clock, useStore } from '../store'
@@ -134,6 +135,7 @@ export function TopBar() {
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}
         {mode === 'sky' && <ARButton />}
+        {mode === 'sky' && <ScopeButton />}
         {mode === 'sky' && (
           <button className={showConstellations ? 'on' : ''} onClick={toggleConstellations}>{t('constellations')}</button>
         )}

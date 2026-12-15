@@ -23,6 +23,7 @@ import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
 import { arCamera } from '../lib/arCamera'
 import { gameNow, pointsFor } from '../lib/skyGame'
+import { EYEPIECE_MAP, INSTRUMENT_MAP, scopeView, type ScopeView } from '../lib/telescope'
 import { bortleClass } from '../lib/bortle'
 import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
 
@@ -33,6 +34,18 @@ const arUp = new THREE.Vector3()
 const arSmoothFwd = new THREE.Vector3()
 const arSmoothUp = new THREE.Vector3()
 let arStarted = false
+
+/** Teleskop açıksa görünüm ayrıntıları */
+function currentScope(): ScopeView | null {
+  const st = useStore.getState()
+  if (!st.scope) return null
+  const inst = INSTRUMENT_MAP[st.scope.inst], ep = EYEPIECE_MAP[st.scope.ep]
+  if (!inst || !ep) return null
+  return scopeView(inst, ep, skyNow.world === 'earth' ? bortleClass(st.bortle).nelm : 7.6)
+}
+
+/** Teleskop görüş dairesinin çapı (ekranın kısa kenarına oranı) */
+export const SCOPE_CIRCLE = 0.88
 
 /** Yerel (Doğu, Yukarı, -Kuzey) vektörünü sahne yönüne çevirir */
 function localToScene(v: THREE.Vector3, f: typeof skyNow.frame, out: THREE.Vector3) {
@@ -132,13 +145,20 @@ function SkyCamera() {
     const move = (e: PointerEvent) => {
       if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pinch && touches.size === 2) {
+        if (useStore.getState().scope) return
         skyLook.fov = Math.max(2, Math.min(110, (pinch.fov * pinch.d) / Math.max(spread(), 1)))
         return
       }
       if (!drag) return
       const degPerPx = skyLook.fov / el.clientHeight
-      skyLook.az = (skyLook.az - (e.clientX - drag.x) * degPerPx + 360) % 360
-      skyLook.alt = Math.max(-15, Math.min(89.5, skyLook.alt + (e.clientY - drag.y) * degPerPx))
+      // Teleskopta görüntü ters ya da aynalı: sürükleme yönü görüntüyü izlesin
+      const o = currentScope()?.orientation
+      const sx = o === 'mirror' || o === 'inverted' ? -1 : 1
+      const sy = o === 'inverted' ? -1 : 1
+      // Yüksek büyütmede ufka göre azimut farkı genişler: yükseklikle düzelt
+      const azScale = 1 / Math.max(0.2, Math.cos((skyLook.alt * Math.PI) / 180))
+      skyLook.az = (skyLook.az - sx * (e.clientX - drag.x) * degPerPx * (o ? azScale : 1) + 360) % 360
+      skyLook.alt = Math.max(-15, Math.min(89.5, skyLook.alt + sy * (e.clientY - drag.y) * degPerPx))
       drag = { x: e.clientX, y: e.clientY }
     }
     const up = (e: PointerEvent) => {
@@ -148,6 +168,8 @@ function SkyCamera() {
     }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
+      // Teleskopta büyütmeyi göz merceği belirler
+      if (useStore.getState().scope) return
       skyLook.fov = Math.max(2, Math.min(110, skyLook.fov * Math.exp(e.deltaY * 0.001)))
     }
     el.addEventListener('pointerdown', down)
@@ -216,8 +238,17 @@ function SkyCamera() {
       cam.lookAt(arSmoothFwd)
     } else {
       arStarted = false
+      const sc = currentScope()
+      // Newton ve mercekli teleskopta (zenit aynasız) görüntü 180° döner
       cam.up.copy(f.up)
+      if (sc?.orientation === 'inverted') cam.up.negate()
       cam.lookAt(dirFromAltAz(skyLook.alt, skyLook.az, f, tmp))
+    }
+    const sc = currentScope()
+    if (sc) {
+      // Görüş dairesi ekranın kısa kenarının SCOPE_CIRCLE'ı kadar: dikey görüş açısı buna göre
+      const h = gl.domElement.clientHeight, w = gl.domElement.clientWidth
+      skyLook.fov = (sc.tfov * h) / (SCOPE_CIRCLE * Math.min(w, h))
     }
     if (cam.fov !== skyLook.fov) {
       cam.fov = skyLook.fov
@@ -332,6 +363,19 @@ function CameraBackdrop() {
       t.offset.set(0, (1 - va / sa) / 2)
     }
   })
+  return null
+}
+
+/** Zenit aynalı teleskopta görüntü sağ-sol aynalıdır: tuval ve etiketler katmanı CSS ile çevrilir */
+function ScopeMirror() {
+  const { gl } = useThree()
+  const mirror = useStore((s) => (s.scope ? INSTRUMENT_MAP[s.scope.inst]?.orientation === 'mirror' : false))
+  useEffect(() => {
+    const host = gl.domElement.parentElement?.parentElement
+    if (!host) return
+    host.classList.toggle('scope-mirror', mirror)
+    return () => host.classList.remove('scope-mirror')
+  }, [gl, mirror])
   return null
 }
 
@@ -469,7 +513,7 @@ function Stars({ cat, drift }: { cat: Catalog; drift: Drift | null }) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
-    const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 }, uLimit: { value: 6.6 } }
+    const u = { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 1 }, uDim: { value: 1 }, uLimit: { value: 6.6 }, uBoost: { value: 0 } }
     return { geometry: g, uniforms: u }
   }, [cat])
   // Öz hareket: konumlar ve parlaklıklar yeniden yazılır (katalog sırası: 1..n → 0..n−1)
@@ -489,9 +533,12 @@ function Stars({ cat, drift }: { cat: Catalog; drift: Drift | null }) {
     mat.current.uniforms.uDim.value = starVisibility()
     // Dar görüş açısı dürbün gibi: sınır parlaklık birkaç kadir artar
     const nelm = skyNow.world === 'earth' ? bortleClass(useStore.getState().bortle).nelm : 7.6
-    mat.current.uniforms.uLimit.value = nelm + 2.5 * THREE.MathUtils.smoothstep(40 / skyLook.fov, 1, 8)
+    const sc = currentScope()
+    mat.current.uniforms.uLimit.value = sc ? sc.limit : nelm + 2.5
+    // Gerçek kazanç 5·log10(D/7 mm) kadir; görüntü taşmasın diye yarısı, en çok 3,5
+    mat.current.uniforms.uBoost.value = sc ? Math.min(3.5, 2.5 * Math.log10(sc.aperture / 7)) : 0 * THREE.MathUtils.smoothstep(40 / skyLook.fov, 1, 8)
     // Dar görüş açısında (dürbün etkisi) yıldızlar biraz büyür
-    mat.current.uniforms.uScale.value = THREE.MathUtils.clamp(Math.sqrt(60 / skyLook.fov), 0.85, 1.6)
+    mat.current.uniforms.uScale.value = currentScope() ? 2 : THREE.MathUtils.clamp(Math.sqrt(60 / skyLook.fov), 0.85, 1.6)
   })
   return (
     <points geometry={geometry} frustumCulled={false} renderOrder={-1}>
@@ -1373,6 +1420,7 @@ export function SkyView() {
       <SkyClock />
       <SkyCamera />
       <CameraBackdrop />
+      <ScopeMirror />
       <SkyDome />
       <NightOnly>
         <MilkyWay outside={false} limit={earth ? bortleClass(bortle).nelm : 7.6} />

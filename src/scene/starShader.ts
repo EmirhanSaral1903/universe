@@ -25,8 +25,10 @@ const common = /* glsl */ `
 export const skyVertex = /* glsl */ `
   ${common}
   attribute float mag;
+  // Teleskobun ışık toplama gücü: yıldızlar bu kadar kadir parlak görünür (çıplak gözde 0)
+  uniform float uBoost;
   void main() {
-    starFromMag(mag);
+    starFromMag(mag - uBoost);
     // Işık kirliliği: görülebilen en sönük yıldızdan (uLimit) sönükler kaybolur
     vColor *= smoothstep(uLimit + 0.6, uLimit - 0.4, mag);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);

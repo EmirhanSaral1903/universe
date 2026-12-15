@@ -11,6 +11,7 @@ import { TourPlayer } from './ui/Tour'
 import { ScaleCompare } from './ui/ScaleCompare'
 import { ReminderToast } from './ui/Remind'
 import { SkyGameOverlay } from './ui/SkyGame'
+import { ScopeOverlay } from './ui/Scope'
 import { SceneBoundary, WebGLError, hasWebGL } from './ui/WebGLError'
 import { useStore } from './store'
 import { useT } from './i18n'
@@ -80,6 +81,7 @@ export default function App() {
       {!touring && (solar ? <InfoPanel /> : mode === 'stars' ? <StarPanel /> : mode === 'galaxy' ? <GalaxyPanel /> : mode === 'sky' ? <SkyInfo /> : <CosmosPanel />)}
       {(solar || mode === 'sky') && !touring && <TimeBar />}
       <ReminderToast />
+      {mode === 'sky' && !touring && <ScopeOverlay />}
       {mode === 'sky' && <SkyGameOverlay />}
       {!touring && (
         <button className="panel list-toggle" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}>

@@ -642,3 +642,17 @@ button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
 .sky-log-list li small { color: var(--muted); font-size: 10.5px; }
 .sky-log-list li button { padding: 0 6px; color: var(--muted); }
 .sky-panel button.sky-log-export { margin: 6px 0; font-size: 12px; color: var(--accent); }
+
+/* Teleskop görünümü */
+.scope-mask { position: absolute; inset: 0; pointer-events: none; z-index: 14;
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent 43.6vmin, rgba(0,0,0,0.92) 44vmin, #000 46vmin); }
+.scope-bar { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 51; display: grid; gap: 6px; padding: 10px 34px 10px 12px; width: min(560px, calc(100vw - 24px)); }
+.scope-bar select { width: 100%; }
+.scope-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.scope-stats b { color: #fff; font-weight: 600; }
+.scope-bar small { font-size: 10.5px; color: var(--muted); }
+.scope-bar small.err { color: #ff9f8a; }
+.scope-bar .close { position: absolute; top: 4px; right: 6px; }
+.scope-mirror { transform: scaleX(-1); }
+.scope-mirror > div:not(:first-child) > * { scale: -1 1; }
+@media (max-width: 720px) { .scope-bar { bottom: 150px; } }
