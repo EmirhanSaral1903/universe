@@ -590,3 +590,32 @@ div.credits a:hover { text-decoration: underline; }
 .sky-lp p { font-size: 11.5px; line-height: 1.45; color: #c9d1e2; margin: 6px 0 4px; }
 .sky-lp strong { color: #fff; font-weight: 600; font-size: 12px; }
 .sky-lp em { font-style: normal; color: var(--accent); }
+
+/* Gökte bul oyunu */
+.sky-game { margin: 4px 8px; display: grid; gap: 6px; }
+.sky-panel button.sky-game-start { justify-content: center; font-weight: 600; color: var(--accent); border: 1px solid rgba(255,179,71,0.45); }
+.sky-game-score { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); }
+.sky-game-score strong { font-size: 22px; color: #fff; }
+.sky-game-score span { margin-left: auto; }
+.sky-game-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
+.sky-game-list li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 6px; color: var(--muted); }
+.sky-game-list li.now { background: rgba(255,179,71,0.14); color: #fff; }
+.sky-game-list li.ok { color: #c9f2c4; }
+.sky-game-list li.ok small { color: #7fe08a; }
+.sky-game-list li.skip { opacity: 0.55; text-decoration: line-through; }
+.sky-game-actions { display: flex; gap: 6px; }
+.sky-game-actions button { flex: 1; justify-content: center; border: 1px solid var(--border); }
+.sky-game-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+.sky-game-target { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); padding: 8px 16px; text-align: center; font-size: 15px; white-space: nowrap; }
+.sky-game-target small { color: var(--muted); font-size: 12px; }
+.sky-game-hint { font-size: 11px; color: var(--accent); min-height: 0; }
+.sky-game-hint:empty { display: none; }
+.sky-game-ring { --hold: 0; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+  background: conic-gradient(rgba(255,179,71,0.85) calc(var(--hold) * 360deg), transparent 0) border-box;
+  -webkit-mask: radial-gradient(circle, transparent 28px, #000 29px); mask: radial-gradient(circle, transparent 28px, #000 29px); }
+.sky-game-arrow { position: absolute; left: 50%; top: 50%; font-size: 30px; color: var(--accent); text-shadow: 0 0 8px #000; transform-origin: center; }
+.sky-game-mark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; border: 2px dashed rgba(255,179,71,0.9); }
+.sky-game-flash { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 30px; font-weight: 700; color: #7fe08a; text-shadow: 0 0 10px #000; animation: sky-game-up 1.2s ease-out forwards; }
+@keyframes sky-game-up { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -40px; } }
+@media (max-width: 720px) { .sky-game-target { top: 150px; } }

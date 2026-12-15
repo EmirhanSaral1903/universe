@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { L, Lang } from './data/bodies'
 import { worldFrame, type SkyWorld } from './lib/sky'
 import { WORLD_MAP } from './data/worlds'
+import type { GameTarget } from './lib/skyGame'
 import { dateToJD } from './lib/orbit'
 import type { Object3D } from 'three'
 
@@ -56,6 +57,17 @@ export function siteFrame(jd: number) {
   return worldFrame(s.world, s.lat, s.lon, jd)
 }
 
+export interface SkyGameState {
+  targets: GameTarget[]
+  index: number
+  score: number
+  /** Her hedefin puanı (0: geçildi) */
+  results: number[]
+  /** Şu anki hedefin başladığı an (performance.now) */
+  startedAt: number
+  done: boolean
+}
+
 const savedWorld = (): SkyWorld => {
   const w = localStorage.getItem('skyWorld') as SkyWorld
   return w in WORLD_MAP ? w : 'earth'
@@ -105,6 +117,12 @@ interface State {
   /** Yıldızların öz hareketi için zaman kayması (yıl; yalnızca yıldızlar, gezegenler ve saat değişmez) */
   starYears: number
   setStarYears: (y: number) => void
+  /** "Gökte bul" oyunu */
+  skyGame: SkyGameState | null
+  startSkyGame: (targets: GameTarget[]) => void
+  /** Hedef bulundu ya da geçildi (puan 0) */
+  advanceSkyGame: (points: number) => void
+  endSkyGame: () => void
   /** Gökyüzünde geçici olarak işaretlenen tarihî "konuk yıldız" (ör. 1054 süpernovası) */
   skyGuest: { ra: number; dec: number; mag: number; name: L } | null
   /** Tur adımının gözlem yeri adı (konum kaydedilmeden değiştirilir) */
@@ -195,7 +213,7 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, skyAR: false, skyCam: false, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
+            mode, skyAR: false, skyCam: false, skyGame: null, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
@@ -214,6 +232,21 @@ export const useStore = create<State>((set) => ({
     set({ bortle })
   },
   setSkyComet: (skyComet) => set({ skyComet }),
+  skyGame: null,
+  startSkyGame: (targets) =>
+    set({ skyGame: { targets, index: 0, score: 0, results: [], startedAt: performance.now(), done: targets.length === 0 }, starYears: 0 }),
+  advanceSkyGame: (points) =>
+    set((s) => {
+      const g = s.skyGame
+      if (!g || g.done) return {}
+      const results = [...g.results, points]
+      const index = g.index + 1
+      const done = index >= g.targets.length
+      const score = g.score + points
+      if (done && score > Number(localStorage.getItem('skyGameBest') ?? 0)) localStorage.setItem('skyGameBest', String(score))
+      return { skyGame: { ...g, index, score, results, startedAt: performance.now(), done } }
+    }),
+  endSkyGame: () => set({ skyGame: null }),
   skyGuest: null,
   tourPlace: null,
   starYears: 0,

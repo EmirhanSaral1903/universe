@@ -22,6 +22,7 @@ import { PASS_SATS } from '../ui/SkyPasses'
 import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
 import { arCamera } from '../lib/arCamera'
+import { gameNow, pointsFor } from '../lib/skyGame'
 import { bortleClass } from '../lib/bortle'
 import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
 
@@ -829,6 +830,51 @@ function GuestStar() {
   )
 }
 
+const gameDir = new THREE.Vector3()
+const gameLook = new THREE.Vector3()
+const gameProj = new THREE.Vector3()
+const HOLD_SECONDS = 0.7
+
+/** "Gökte bul": hedefin bakışa göre yerini hesaplar, halkada tutulunca puanı yazar */
+function SkyGameTracker() {
+  const { camera, size } = useThree()
+  const hold = useRef(0)
+  useFrame((_, dt) => {
+    const st = useStore.getState()
+    const g = st.skyGame
+    if (!g || g.done) {
+      hold.current = 0
+      return
+    }
+    const t = g.targets[g.index]
+    if (t.dir) gameDir.copy(t.dir)
+    else skyDir(t.id, gameDir)
+    camera.getWorldDirection(gameLook)
+    gameNow.sep = Math.acos(THREE.MathUtils.clamp(gameDir.dot(gameLook), -1, 1)) * THREE.MathUtils.RAD2DEG
+    const p = altAz(gameDir, skyNow.frame)
+    gameNow.alt = p.alt
+    gameNow.az = p.az
+    gameProj.copy(gameDir).multiplyScalar(STAR_R).project(camera)
+    const behind = gameProj.z > 1
+    const x = (gameProj.x * 0.5 + 0.5) * size.width
+    const y = (-gameProj.y * 0.5 + 0.5) * size.height
+    const on = !behind && x > 24 && x < size.width - 24 && y > 24 && y < size.height - 24
+    gameNow.screen = on ? { x, y } : null
+    // Ekran dışındaysa ok merkezden hedefe (arkadaysa ters yöne düşen izdüşümü çevir)
+    const sx = behind ? -gameProj.x : gameProj.x, sy = behind ? -gameProj.y : gameProj.y
+    gameNow.arrow = Math.atan2(sy * size.height, sx * size.width)
+    // Halka: görüş açısıyla ölçeklenir, ama en az 2,5°
+    const ring = Math.max(2.5, skyLook.fov * 0.09)
+    hold.current = gameNow.sep < ring ? hold.current + dt : Math.max(0, hold.current - dt * 2)
+    gameNow.hold = Math.min(1, hold.current / HOLD_SECONDS)
+    if (hold.current >= HOLD_SECONDS) {
+      hold.current = 0
+      st.advanceSkyGame(pointsFor((performance.now() - g.startedAt) / 1000, t.weight))
+    }
+  })
+  return null
+}
+
 function BigBodies() {
   const world = useStore((s) => s.skyWorld)
   return <>{BIG[world].map((id) => <BigBody key={id} id={id} />)}</>
@@ -1345,6 +1391,7 @@ export function SkyView() {
       <Planets />
       <GiantMoons />
       <GuestStar />
+      <SkyGameTracker />
       <DeepSky />
       {earth && <SkySatellites />}
       {earth && <SkyComets />}
