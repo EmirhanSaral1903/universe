@@ -64,11 +64,14 @@ function mismatch(target: string, jd: number) {
   const r1 = vE.length()
   let r2 = heliocentric(elT, jd, vT).length()
   let T = transferTime(r1, r2)
-  for (let k = 0; k < 2; k++) {
+  // Varış uzaklığı ↔ yolculuk süresi: birkaç adımda yakınsar
+  for (let k = 0; k < 8; k++) {
     r2 = heliocentric(elT, jd + T, vT).length()
-    T = transferTime(r1, r2)
+    const T2 = transferTime(r1, r2)
+    if (Math.abs(T2 - T) < 1e-4) break
+    T = T2
   }
-  heliocentric(elT, jd + T, vT)
+  r2 = heliocentric(elT, jd + T, vT).length()
   return { d: wrap(lon(vT) - lon(vE) - Math.PI), T, r1, r2 }
 }
 
@@ -128,8 +131,10 @@ export function transferPoint(tr: Transfer, u: number, out = new Vector3()) {
   const peri = tr.inward ? tr.theta0 + Math.PI : tr.theta0
   const nu = Math.atan2(y, x)
   const r = Math.hypot(x, y)
-  const k = Math.min(1, Math.max(0, u))
-  return eclToScene(r * Math.cos(peri + nu), r * Math.sin(peri + nu), (tr.zArr * (1 - Math.cos(Math.PI * k))) / 2, out)
+  // Varışta hedef ekliptiğin biraz dışında: yay ona doğru eğilir, düzlemdeki yarıçap da o kadar kısalır
+  const w = (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2
+  const rr = r * (1 + w * (Math.sqrt(Math.max(0, tr.r2 * tr.r2 - tr.zArr * tr.zArr)) / tr.r2 - 1))
+  return eclToScene(rr * Math.cos(peri + nu), rr * Math.sin(peri + nu), tr.zArr * w, out)
 }
 
 /** Sinodik dönem (gün): aynı pencerenin tekrar gelmesi */

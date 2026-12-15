@@ -231,3 +231,65 @@ describe('kuyruklu yıldızlar', () => {
     assert.ok(later.length() > 1.5 && later.length() < 3, `r ${later.length()}`)
   })
 })
+
+describe('değişen yıldızlar', () => {
+  test('Algol minimumda ~3,4, tutulma dışında ~2,1; dönem 2,867 gün', async () => {
+    const V = await load('/src/lib/variables.ts')
+    const algol = V.VARIABLES.find((v) => v.id === 'algol')
+    const m0 = V.nextExtremum(algol, 2461390)
+    assert.ok(Math.abs(V.varMag(algol, m0) - 3.4) < 0.01, `min ${V.varMag(algol, m0)}`)
+    assert.ok(Math.abs(V.varMag(algol, m0 + 0.7) - 2.1) < 0.01, 'tutulma dışı')
+    const list = V.algolMinima(2461390, 41, 29, 10)
+    assert.ok(Math.abs(list[1].jd - list[0].jd - 2.8673) < 1e-3)
+  })
+  test('Betelgeuse Şubat 2020 "Büyük Kararma"da ~1,5 kadir', async () => {
+    const V = await load('/src/lib/variables.ts')
+    const b = V.VARIABLES.find((v) => v.id === 'betelgeuse')
+    assert.ok(V.varMag(b, 2458890) > 1.4, `${V.varMag(b, 2458890)}`)
+    assert.ok(V.varMag(b, 2458890 - 200) < 1, 'kararmadan önce parlak')
+  })
+})
+
+describe('Hohmann transferi', () => {
+  test('Mars: 2028 sonu penceresi, ~8 ay, alçak yörüngeden ~3,6 km/s', async () => {
+    const H = await load('/src/lib/hohmann.ts')
+    const O = await load('/src/lib/orbit.ts')
+    const x = H.nextTransfer('mars', O.dateToJD(new Date('2027-06-01T00:00Z')))
+    const d = day(x.launch, O)
+    assert.ok(d > '2028-10-15' && d < '2029-01-31', d)
+    assert.ok(x.days > 235 && x.days < 275, `${x.days} gün`)
+    assert.ok(Math.abs(x.dvLeo - 3.6) < 0.15, `Δv ${x.dvLeo}`)
+    // Yayın iki ucu: fırlatmada Dünya, varışta Mars
+    const B = await load('/src/data/bodies.ts')
+    assert.ok(H.transferPoint(x, 0).distanceTo(O.heliocentric(B.BODY_MAP.earth.elements, x.launch)) < 1e-3)
+    assert.ok(H.transferPoint(x, 1).distanceTo(O.heliocentric(B.BODY_MAP.mars.elements, x.arrive)) < 1e-3)
+  })
+  test('Venüs: içe transfer ~146 gün', async () => {
+    const H = await load('/src/lib/hohmann.ts')
+    const x = H.nextTransfer('venus', 2461000)
+    assert.ok(x.inward && x.days > 135 && x.days < 155, `${x.days}`)
+  })
+})
+
+describe('ışık hızı, teleskop, yakın geçiş', () => {
+  test('ışık: Dünya→Ay ~1,28 sn, Güneş→Dünya ~8,3 dk, Proxima 4,25 yıl', async () => {
+    const T = await load('/src/lib/lightTrip.ts')
+    const fromEarth = T.milestones('earth', 2461390)
+    assert.ok(Math.abs(fromEarth.find((m) => m.id === 'moon').au * T.AU_LIGHT_S - 1.28) < 0.01)
+    const fromSun = T.milestones('sun', 2461390)
+    const e = fromSun.find((m) => m.id === 'earth').au * T.AU_LIGHT_S / 60
+    assert.ok(e > 8.1 && e < 8.4, `${e} dk`)
+    assert.equal(fromSun[fromSun.length - 1].id, 'proxima')
+  })
+  test('teleskop: 200/1200 Dobson + 25 mm → 48×, ~1,1° görüş alanı', async () => {
+    const S = await load('/src/lib/telescope.ts')
+    const v = S.scopeView(S.INSTRUMENT_MAP.dob200, S.EYEPIECE_MAP.ep25, 6.6)
+    assert.equal(Math.round(v.mag), 48)
+    assert.ok(Math.abs(v.tfov - 1.08) < 0.05, `${v.tfov}`)
+  })
+  test('asteroit çapı: H = 22 → ~100–300 m', async () => {
+    const N = await load('/src/lib/neo.ts')
+    const [lo, hi] = N.sizeRange(22)
+    assert.ok(lo > 90 && lo < 120 && hi > 220 && hi < 280, `${lo}–${hi}`)
+  })
+})

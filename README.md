@@ -23,6 +23,12 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   kraterler; Mars seçiliyken 11 iniş yeri ve gezgin (Viking, Sojourner, Spirit, Opportunity, Curiosity,
   Perseverance, Zhurong…), Olympus Dağı, Mariner Vadileri, Hellas gibi yerler — hepsi gerçek koordinatlarında;
   Mars normal hızlarda IAU ana meridyenine göre gerçek yönünde döner
+- **Mars gezginleri**: Perseverance ve Curiosity'nin güncel sol'ü, konumu ve aldığı yol (JPL harita katmanı),
+  NASA ham görüntü akışından farklı kameralardan son fotoğraflar; yüzeydeki işaretler gezginlerin son konumunda
+- **Hohmann transferi** (🚀 Yolculuk): Venüs, Mars, Jüpiter ve Satürn'e en az yakıtlı yolculuk; uygulamanın
+  efemerisinden çözülen sonraki fırlatma pencereleri, süre, faz açısı ve Δv; transfer yayında ilerleyen araç
+- **Işık hızı** (⚡): Güneş'ten ya da Dünya'dan Proxima Centauri'ye ışıkla yolculuk; sayaç ve gerçek
+  uzaklıklardan kilometre taşları (Ay 1,3 sn, Mars dakikalar, heliyopoz, Voyager 1, Oort bulutu, Proxima 4,25 yıl)
 - **Küçük cisimler**: JPL SBDB'den ~86.000 asteroit ve Kuiper kuşağı cismi GPU'da gerçek yörüngelerinde
   (ana kuşak, Truva asteroitleri, Kuiper kuşağı); cüce gezegenler, adlı asteroitler, iyon ve toz kuyruklu
   kuyruklu yıldızlar ('Oumuamua, Borisov gibi yıldızlararası ziyaretçiler dahil)
@@ -69,6 +75,11 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   dağılan kayan yıldızlar), gezegen olayları (karşı konum, en büyük uzanım, yakınlaşma) ve **kuyruklu yıldızlar**
   (JPL'den güncel liste, beklenen parlaklık, buradan en iyi gece; Hale–Bopp, NEOWISE, Tsuchinshan–ATLAS gibi
   geçmişin büyükleri; gökyüzünde iyon ve toz kuyruklarıyla)
+- **Değişen yıldızlar**: Algol, Mira, δ Cephei ve Betelgeuse'ün parlaklığı tarihe göre değişir; takvimde ışık
+  eğrileri ve Algol'ün buradan görülebilen kararmaları
+- **Yakın geçiş asteroitleri**: JPL Close Approach verisinden önümüzdeki 60 günde Dünya'ya yaklaşanlar
+  (Ay uzaklığı cinsinden, çap tahmini); seçilen asteroidin gökteki izi JPL Horizons efemerisinden, paralaks
+  bulunduğun yere göre tarayıcıda düzeltilir (konum gönderilmez)
 - **Hatırlatıcılar**: geçiş, tutulma, meteor yağmuru, gezegen olayı ve kuyruklu yıldız için 🔕 ile bildirim
   (uygulama açıkken) ya da 📅 ile alarmlı takvim dosyası (.ics)
 - **Göğe tut**: telefonda yön sensörü ve pusulayla, telefonu çevirdiğin yöndeki gökyüzü; 📷 ile arka kameranın
@@ -81,6 +92,12 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   takımyıldızlar biçim değiştirir, yaklaşan yıldızlar parlaklaşır
 - Dar görüş açısında gezegenler gerçek boyutlu disk, Jüpiter'in Galileo uyduları ve Titan görünür;
   ufuk çerçevesi presesyonu (Yer ekseninin yalpalaması) hesaba katar
+- **Gökte bul** oyunu: ufkun üstündeki yıldız, gezegen ve Messier nesnelerinden 8 hedef; bakışı (ya da telefonu)
+  hedefe çevir, puan ve en iyi skor
+- **Gözlem günlüğü**: gördüklerini işaretle (zaman ve yerle, cihazda saklanır), Messier maratonu ilerlemesi
+  (110 kutu), CSV indirme
+- **Teleskop görünümü**: dürbün, mercekli, Newton, Dobson ve SCT; göz merceğine göre büyütme, gerçek görüş alanı,
+  sınır parlaklık (ışık kirliliği dahil) ve çıkış göz bebeği; Newton'da ters, zenit aynalı aletlerde aynalı görüntü
 
 ### Boyut karşılaştırma
 - Nötron yıldızından VY Canis Majoris'e 28 cisim yan yana gerçek oranlarında; çap ve hacim oranı,
@@ -175,5 +192,9 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Meteor yağmurları: Uluslararası Meteor Örgütü (IMO) takvimi
 - Ay yüzey adları: IAU Gezegen Adlandırma Gazetesi; iniş noktaları görev raporlarından
 - Kuyruklu yıldızlar: [JPL SBDB](https://ssd.jpl.nasa.gov/tools/sbdb_query.html); ünlülerin parlaklığı gözlenen en yüksek değere göre ayarlanmıştır
+- Değişen yıldız efemerisleri: GCVS (Samus ve ark.); Betelgeuse için kaba model
+- Yakın geçişler: [JPL SBDB Close Approach Data API](https://ssd-api.jpl.nasa.gov/doc/cad.html) ve
+  [JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html) (CORS için `api/jpl.ts` aktarıcısı)
+- Mars gezginleri: NASA/JPL-Caltech ham görüntü akışları ve MMGIS yol noktası katmanları
 - Messier fotoğrafları: Wikipedia sayfa özetleri üzerinden Wikimedia Commons (lisanslar görsele göre değişir; her görsel kaynağına bağlanır)
 - `src/vendor/drei-html.js`: @react-three/drei `Html` bileşeninin küçük bir düzeltmeyle kopyası (MIT)
