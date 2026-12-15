@@ -680,3 +680,18 @@ button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
 .hohmann-label { font-size: 12px; color: #bff6ff; transform: translate(10px, -10px); white-space: nowrap; text-shadow: 0 0 4px #000; font-weight: 600; }
 .hohmann .chips button.on { outline: 1px solid var(--accent, #e8b86b); }
 .hohmann-go { margin-top: 8px; }
+
+/* Işık hızında yolculuk */
+.light-trip { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 52; width: min(430px, calc(100vw - 24px)); padding: 12px 14px 10px; text-align: center; }
+.light-trip .close { position: absolute; top: 6px; right: 8px; }
+.lt-origin, .lt-speed { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.lt-origin button, .lt-speed button { font-size: 12px; padding: 3px 8px; }
+.lt-clock { font-size: 34px; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; margin: 6px 0 0; color: #fff6d8; text-shadow: 0 0 18px rgba(255, 220, 140, 0.45); }
+.lt-dist { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lt-next { font-size: 13px; margin: 6px 0 4px; }
+.lt-next em { color: var(--muted); font-style: normal; }
+.lt-list { list-style: none; margin: 4px 0 8px; padding: 0; font-size: 12px; text-align: left; }
+.lt-list li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.lt-list em { color: var(--muted); font-style: normal; }
+.lt-note { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+@media (max-width: 640px) { .light-trip { bottom: 128px; padding: 8px 10px; } .lt-clock { font-size: 26px; } .lt-note, .lt-list li:nth-last-child(n+3) { display: none; } }

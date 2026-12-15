@@ -92,6 +92,8 @@ export function CameraRig() {
   useFrame(({ camera }, dt) => {
     if (useStore.getState().mode !== 'solar') return
     if (!controls) return
+    // Işık hızı yolculuğunda kamerayı LightTripDriver sürer
+    if (useStore.getState().lightTrip) return
     controls.maxDistance = 12000
     const k = 1 - Math.pow(0.025, Math.min(dt, 0.1))
 

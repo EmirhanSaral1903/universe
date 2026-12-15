@@ -14,6 +14,7 @@ import { Starfield } from './Starfield'
 import { Satellites } from './Satellites'
 import { SmallBodies } from './SmallBodies'
 import { HohmannView } from './Hohmann'
+import { LightTripDriver } from './LightTrip'
 import { Spacecraft } from './Spacecraft'
 import { Sun } from './Sun'
 import { capture } from '../lib/share'
@@ -82,6 +83,7 @@ export function Scene() {
   const planets = BODIES.filter((b) => b.kind === 'planet')
   const mode = useStore((s) => s.mode)
   const lowPower = useStore((s) => s.lowPower)
+  const lightTrip = useStore((s) => s.lightTrip)
 
   return (
     <Canvas
@@ -117,13 +119,14 @@ export function Scene() {
           <Satellites />
           <Spacecraft />
           <HohmannView />
+          <LightTripDriver />
         </>
       ) : (
         <Suspense fallback={null}>
           {mode === 'stars' ? <StarMap /> : mode === 'galaxy' ? <GalaxyMap /> : mode === 'sky' ? <SkyView /> : <CosmosMap />}
         </Suspense>
       )}
-      <OrbitControls makeDefault enabled={mode !== 'sky'} enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
+      <OrbitControls makeDefault enabled={mode !== 'sky' && !lightTrip} enableDamping dampingFactor={0.08} minDistance={0.001} maxDistance={12000} />
       <CameraRig />
       <ViewOffset />
       <Capture />

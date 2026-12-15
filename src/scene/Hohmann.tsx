@@ -14,6 +14,8 @@ import { clock, useStore } from '../store'
 // Hohmann transferi: yarım elips, üzerinde ilerleyen araç ve buluşma noktası
 
 const N = 128
+/** Türkçe yönelme hâli */
+const DATIVE: Record<string, string> = { venus: 'Venüs’e', mars: 'Mars’a', jupiter: 'Jüpiter’e', saturn: 'Satürn’e' }
 const au = new THREE.Vector3()
 
 function arcAU(tr: Transfer) {
@@ -65,7 +67,7 @@ function Arc({ tr }: { tr: Transfer }) {
         u < 0
           ? tr_ ? `Fırlatmaya ${Math.ceil(-day)} gün` : `${Math.ceil(-day)} days to launch`
           : u > 1
-            ? tr_ ? `${target.name.tr}’a varıldı` : `Arrived at ${target.name.en}`
+            ? tr_ ? `${DATIVE[tr.target] ?? target.name.tr} varıldı` : `Arrived at ${target.name.en}`
             : tr_ ? `Gün ${day} / ${Math.round(tr.days)}` : `Day ${day} of ${Math.round(tr.days)}`
     }
   })

@@ -7,6 +7,7 @@ import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBod
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
 import { HohmannButton } from './Hohmann'
+import { LightTripButton } from './LightTrip'
 import { ScopeButton } from './Scope'
 import { useT } from '../i18n'
 import { dateToJD, jdToDate } from '../lib/orbit'
@@ -133,6 +134,7 @@ export function TopBar() {
           />
         )}
         {solar && <HohmannButton />}
+        {solar && <LightTripButton />}
         {mode === 'stars' && (
           <button className={showExoplanets ? 'on' : ''} onClick={toggleExoplanets}>{t('exoplanets')}</button>
         )}

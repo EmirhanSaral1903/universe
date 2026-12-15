@@ -162,6 +162,9 @@ interface State {
   setHohmannOpen: (on: boolean) => void
   hohmann: Transfer | null
   setHohmann: (t: Transfer | null) => void
+  /** Işık hızında yolculuk: başlangıç noktası (null = kapalı) */
+  lightTrip: 'sun' | 'earth' | null
+  setLightTrip: (o: 'sun' | 'earth' | null) => void
   setSkyPass: (p: SkyPassSel | null) => void
   /** Gökyüzünde bakışı telefonun yön sensörü yönetir */
   skyAR: boolean
@@ -245,7 +248,7 @@ export const useStore = create<State>((set) => ({
       s.mode === mode
         ? {}
         : {
-            mode, skyAR: false, skyCam: false, skyGame: null, scope: null, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
+            mode, skyAR: false, skyCam: false, skyGame: null, scope: null, lightTrip: null, selected: null, selectedStar: null, selectedPlanet: null, selectedGalaxy: null, selectedCosmos: null, skySelected: null,
             // Gökyüzünde günlük hız göğü saniyede bir tur döndürür: gerçek zamana geç
             ...(mode === 'sky' && s.speedIndex > 2 ? { speedIndex: 0 } : {}),
           },
@@ -270,6 +273,8 @@ export const useStore = create<State>((set) => ({
   setHohmannOpen: (hohmannOpen) => set(hohmannOpen ? { hohmannOpen } : { hohmannOpen, hohmann: null }),
   hohmann: null,
   setHohmann: (hohmann) => set({ hohmann }),
+  lightTrip: null,
+  setLightTrip: (lightTrip) => set(lightTrip ? { lightTrip, selected: null } : { lightTrip, homeTick: useStore.getState().homeTick + 1 }),
   observations: (() => {
     try {
       const a = JSON.parse(localStorage.getItem('observations') ?? '[]')
