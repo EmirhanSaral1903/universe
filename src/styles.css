@@ -619,3 +619,26 @@ div.credits a:hover { text-decoration: underline; }
 .sky-game-flash { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 30px; font-weight: 700; color: #7fe08a; text-shadow: 0 0 10px #000; animation: sky-game-up 1.2s ease-out forwards; }
 @keyframes sky-game-up { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -40px; } }
 @media (max-width: 720px) { .sky-game-target { top: 150px; } }
+
+/* Gözlem günlüğü */
+.sky-tabs { flex-wrap: wrap; }
+.sky-tabs button { min-width: 0; white-space: nowrap; flex: 1 0 28%; }
+.sky-tabs.small button { flex: initial; }
+.sky-log { margin: 0 8px; }
+.sky-log h4 { margin-left: 0; margin-right: 0; }
+.sky-log-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 2px 6px; font-size: 13px; }
+button.seen-btn { font-size: 11px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); white-space: nowrap; }
+button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
+.info button.seen-btn { margin: 10px 0 0; }
+.sky-log-planets { display: flex; flex-wrap: wrap; gap: 4px; }
+.sky-log-planets span { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.sky-log-planets span.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
+.sky-log-messier { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.sky-panel .sky-log-messier button { padding: 3px 0; font-size: 10px; justify-content: center; border-radius: 4px; background: rgba(255,255,255,0.04); color: var(--muted); }
+.sky-panel .sky-log-messier button.on { background: rgba(127,224,138,0.25); color: #fff; }
+.sky-log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sky-log-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,0.03); font-size: 12px; }
+.sky-log-list li div { flex: 1; display: grid; }
+.sky-log-list li small { color: var(--muted); font-size: 10.5px; }
+.sky-log-list li button { padding: 0 6px; color: var(--muted); }
+.sky-panel button.sky-log-export { margin: 6px 0; font-size: 12px; color: var(--accent); }

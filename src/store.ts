@@ -57,6 +57,19 @@ export function siteFrame(jd: number) {
   return worldFrame(s.world, s.lat, s.lon, jd)
 }
 
+export interface Observation {
+  /** 'planet:jupiter', 'dso:m42', 'star:<hip>' */
+  key: string
+  name: L
+  /** Gözlemin simülasyon tarihi (JD) */
+  jd: number
+  lat: number
+  lon: number
+  place: string
+  /** Kaydedildiği an (ms); kimlik olarak da kullanılır */
+  at: number
+}
+
 export interface SkyGameState {
   targets: GameTarget[]
   index: number
@@ -117,6 +130,10 @@ interface State {
   /** Yıldızların öz hareketi için zaman kayması (yıl; yalnızca yıldızlar, gezegenler ve saat değişmez) */
   starYears: number
   setStarYears: (y: number) => void
+  /** Gözlem günlüğü: kullanıcının gerçekten gördüğünü işaretlediği cisimler (cihazda saklanır) */
+  observations: Observation[]
+  logObservation: (o: Omit<Observation, 'at'>) => void
+  removeObservation: (at: number) => void
   /** "Gökte bul" oyunu */
   skyGame: SkyGameState | null
   startSkyGame: (targets: GameTarget[]) => void
@@ -232,6 +249,26 @@ export const useStore = create<State>((set) => ({
     set({ bortle })
   },
   setSkyComet: (skyComet) => set({ skyComet }),
+  observations: (() => {
+    try {
+      const a = JSON.parse(localStorage.getItem('observations') ?? '[]')
+      return Array.isArray(a) ? a : []
+    } catch {
+      return []
+    }
+  })(),
+  logObservation: (o) =>
+    set((s) => {
+      const observations = [...s.observations, { ...o, at: Date.now() }]
+      localStorage.setItem('observations', JSON.stringify(observations))
+      return { observations }
+    }),
+  removeObservation: (at) =>
+    set((s) => {
+      const observations = s.observations.filter((x) => x.at !== at)
+      localStorage.setItem('observations', JSON.stringify(observations))
+      return { observations }
+    }),
   skyGame: null,
   startSkyGame: (targets) =>
     set({ skyGame: { targets, index: 0, score: 0, results: [], startedAt: performance.now(), done: targets.length === 0 }, starYears: 0 }),
