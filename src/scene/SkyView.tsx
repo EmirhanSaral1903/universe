@@ -23,6 +23,7 @@ import { skyVertex } from './starShader'
 import { deviceQuaternion, deviceSky } from '../lib/deviceSky'
 import { arCamera } from '../lib/arCamera'
 import { gameNow, pointsFor } from '../lib/skyGame'
+import { VARIABLE_BY_HIP, varMag, type VarStar } from '../lib/variables'
 import { EYEPIECE_MAP, INSTRUMENT_MAP, scopeView, type ScopeView } from '../lib/telescope'
 import { bortleClass } from '../lib/bortle'
 import { allComets, cometGeo, cometMag, cometShortName, loadComets, type Comet, type CometData } from '../lib/comets'
@@ -529,7 +530,22 @@ function Stars({ cat, drift }: { cat: Catalog; drift: Drift | null }) {
     mag.needsUpdate = true
   }, [geometry, cat, drift])
   const mat = useRef<THREE.ShaderMaterial>(null!)
+  // Değişen yıldızlar: katalog indeksleri (HIP numarasından)
+  const vars = useMemo(() => {
+    const out: { i: number; v: VarStar }[] = []
+    cat.stars.forEach((st, i) => {
+      const v = i > 0 ? VARIABLE_BY_HIP.get(st.hip) : undefined
+      if (v) out.push({ i, v })
+    })
+    return out
+  }, [cat])
   useFrame(() => {
+    // Parlaklık tarihten; öz hareketle binlerce yıl kaydırılmışsa katalog değeri kalır
+    if (!drift) {
+      const mag = geometry.getAttribute('mag') as THREE.BufferAttribute
+      for (const { i, v } of vars) mag.setX(i - 1, varMag(v, clock.jd))
+      mag.needsUpdate = true
+    }
     mat.current.uniforms.uDim.value = starVisibility()
     // Dar görüş açısı dürbün gibi: sınır parlaklık birkaç kadir artar
     const nelm = skyNow.world === 'earth' ? bortleClass(useStore.getState().bortle).nelm : 7.6

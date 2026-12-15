@@ -8,6 +8,8 @@ import { clock, skyLook, useStore } from '../store'
 import { jdToMs, type Reminder } from '../lib/reminders'
 import { skyLink } from '../lib/share'
 import { RemindNote, RemindRow } from './Remind'
+import { VARIABLES, algolMinima, nextExtremum, nextMinimum, starAltAz, varMag, type VarStar } from '../lib/variables'
+import { useCatalog } from '../data/stars'
 import { bestWindow, cometOutlook, cometShortName, famousPeak, loadComets, type Comet, type CometData } from '../lib/comets'
 
 const YEARS = 10
@@ -24,7 +26,7 @@ function eclipseName(e: Eclipse, tr: boolean) {
   return `${k} ${sun ? (tr ? 'Güneş tutulması' : 'solar eclipse') : tr ? 'Ay tutulması' : 'lunar eclipse'}`
 }
 
-type Section = 'planets' | 'meteors' | 'eclipses' | 'comets'
+type Section = 'planets' | 'meteors' | 'eclipses' | 'comets' | 'variables'
 
 /** Takvim sekmesi: gezegen olayları, meteor yağmurları ve tutulmalar */
 export function SkyEvents() {
@@ -36,6 +38,7 @@ export function SkyEvents() {
     meteors: tr ? 'Meteorlar' : 'Meteors',
     eclipses: tr ? 'Tutulmalar' : 'Eclipses',
     comets: tr ? 'Kuyruklu' : 'Comets',
+    variables: tr ? 'Değişen' : 'Variables',
   }
   return (
     <>
@@ -50,6 +53,7 @@ export function SkyEvents() {
       {section === 'meteors' && <Meteors />}
       {section === 'eclipses' && <Eclipses />}
       {section === 'comets' && <Comets />}
+      {section === 'variables' && <Variables />}
     </>
   )
 }
@@ -402,6 +406,126 @@ function Comets() {
           </p>
         </>
       )}
+    </div>
+  )
+}
+
+/** Işık eğrisi: dönemin çevresinde parlaklık (yukarı = parlak), şimdiki an işaretli */
+function LightCurve({ v, jd }: { v: VarStar; jd: number }) {
+  const W = 240, H = 46, N = 160
+  const t0 = jd - v.window / 2
+  const lo = v.max - 0.1, hi = v.min + 0.1
+  const y = (m: number) => ((m - lo) / (hi - lo)) * (H - 6) + 3
+  let d = ''
+  for (let k = 0; k <= N; k++) {
+    const t = t0 + (k / N) * v.window
+    d += `${k ? 'L' : 'M'}${((k / N) * W).toFixed(1)},${y(varMag(v, t)).toFixed(1)}`
+  }
+  return (
+    <svg className="var-curve" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+      <path d={d} />
+      <line x1={W / 2} x2={W / 2} y1={0} y2={H} />
+      <circle cx={W / 2} cy={y(varMag(v, jd))} r={3} />
+    </svg>
+  )
+}
+
+/** Değişen yıldızlar: şimdiki parlaklık, ışık eğrisi ve Algol'ün buradan görülebilen minimumları */
+function Variables() {
+  const { lang, tr, date, dayTime, fmt } = useFormat()
+  const observer = useStore((s) => s.observer)
+  const cat = useCatalog()
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const h = setInterval(() => setTick((x) => x + 1), 2000)
+    return () => clearInterval(h)
+  }, [])
+  const jd = clock.jd
+  const [from] = useState(() => Math.floor(clock.jd))
+  const minima = useMemo(() => algolMinima(from, observer.lat, observer.lon), [from, observer.lat, observer.lon])
+  const star = (v: VarStar) => cat?.stars.find((s) => s.hip === v.hip)
+  const look = (v: VarStar, at: number, fov = 30) => {
+    const s = star(v)
+    if (!s) return
+    const p = starAltAz(s.ra, s.dec, at, observer.lat, observer.lon)
+    skyLook.follow = null
+    skyLook.target = { az: p.az, alt: Math.max(p.alt, 8) }
+    skyLook.fov = fov
+  }
+  const kindName: Record<VarStar['kind'], string> = {
+    eclipsing: tr ? 'Örten çift' : 'Eclipsing binary',
+    mira: tr ? 'Mira türü' : 'Mira variable',
+    cepheid: tr ? 'Sefe değişeni' : 'Cepheid',
+    semiregular: tr ? 'Yarı düzenli' : 'Semiregular',
+  }
+  const next = (v: VarStar) => {
+    if (v.kind === 'eclipsing') return `${tr ? 'Sonraki minimum' : 'Next minimum'}: ${dayTime(nextExtremum(v, jd))}`
+    if (v.kind === 'semiregular') return tr ? 'Dönemi düzensiz: tarih öngörülemez' : 'Irregular: no exact predictions'
+    const mx = nextExtremum(v, jd), mn = nextMinimum(v, jd)
+    const f = v.kind === 'mira' ? date : dayTime
+    return `${tr ? 'En parlak' : 'Brightest'}: ${f(mx)} · ${tr ? 'en sönük' : 'faintest'}: ${f(mn)}`
+  }
+  const eye = (m: number) => (m <= 5.5 ? (tr ? 'çıplak gözle' : 'naked eye') : m <= 8.5 ? (tr ? 'dürbünle' : 'binoculars') : tr ? 'teleskopla' : 'telescope')
+  const algol = VARIABLES[0]
+  return (
+    <div className="sky-passes">
+      {VARIABLES.map((v) => {
+        const m = varMag(v, jd)
+        return (
+          <button key={v.id} className="sky-pass var-star" onClick={() => look(v, jd, v.kind === 'eclipsing' ? 40 : 30)}>
+            <span className="when">
+              <b>{v.name[lang]}</b> {kindName[v.kind]}
+            </span>
+            <span className="name">
+              {tr ? 'Şu an' : 'Now'} {fmt(m, 1)} {tr ? 'kadir' : 'mag'} <em>· {eye(m)} · {fmt(v.max, 1)}–{fmt(v.min, 1)}</em>
+            </span>
+            <LightCurve v={v} jd={jd} />
+            <span className="path">{next(v)}</span>
+            <span className="path">{v.about[lang]}</span>
+          </button>
+        )
+      })}
+      <h4>{tr ? 'Algol’ün kararmaları (buradan)' : 'Algol minima (from here)'}</h4>
+      {minima.slice(0, 16).map((x) => {
+        const reminder: Reminder | null = x.good
+          ? {
+              id: `algol:${Math.round(x.jd * 100)}`,
+              title: tr ? 'Algol kararıyor' : 'Algol is fading',
+              body: tr ? `En sönük an ${dayTime(x.jd)} · ${fmt(x.alt)}° ${compass(x.az, lang)}` : `Minimum at ${dayTime(x.jd)} · ${fmt(x.alt)}° ${compass(x.az, lang)}`,
+              at: jdToMs(x.jd - 2 / 24),
+              end: jdToMs(x.jd + 2 / 24),
+              lead: 30,
+              link: skyLink(x.jd - 2 / 24, x.az, Math.max(x.alt, 10), 40),
+            }
+          : null
+        return (
+          <RemindRow key={x.jd} reminder={reminder}>
+            <button
+              className={`sky-pass${x.good ? ' big' : ' dim'}`}
+              onClick={() => {
+                // Minimumdan 5 saat önce başla, saatte bir saniye: kararma ve yeniden parlama 10 sn'de
+                setTime(x.jd - 5 / 24, 2)
+                look(algol, x.jd, 40)
+              }}
+            >
+              <span className="when"><b>{dayTime(x.jd)}</b></span>
+              <span className="name">
+                {x.good
+                  ? tr ? `Karanlıkta görülür · ${fmt(x.alt)}° ${compass(x.az, lang)}` : `Visible in the dark · ${fmt(x.alt)}° ${compass(x.az, lang)}`
+                  : x.sunAlt > -12
+                    ? tr ? 'Gök aydınlık' : 'Sky too bright'
+                    : tr ? 'Algol alçakta ya da ufkun altında' : 'Algol low or below the horizon'}
+              </span>
+            </button>
+          </RemindRow>
+        )
+      })}
+      <RemindNote />
+      <p className="sky-note">
+        {tr
+          ? 'Algol’ü yakınındaki Almach (2,1) ve ε Persei (2,9) ile karşılaştırın: minimumda belirgin biçimde sönükleşir. Efemerisler GCVS’den; minimum saatleri yarım saat, Mira’nın tarihleri birkaç hafta kayabilir. Betelgeuse için gösterilen eğri kaba bir modeldir.'
+          : 'Compare Algol with nearby Almach (2.1) and ε Persei (2.9): at minimum it is clearly fainter. Ephemerides from GCVS; minimum times may be off by up to half an hour, Mira’s dates by a few weeks. The Betelgeuse curve is a rough model.'}
+      </p>
     </div>
   )
 }
