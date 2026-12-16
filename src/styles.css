@@ -695,3 +695,26 @@ button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
 .lt-list em { color: var(--muted); font-style: normal; }
 .lt-note { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
 @media (max-width: 640px) { .light-trip { bottom: 128px; padding: 8px 10px; } .lt-clock { font-size: 26px; } .lt-note, .lt-list li:nth-last-child(n+3) { display: none; } }
+
+/* Bu gece */
+.tonight-head { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; font-size: 13px; }
+.tonight-head span { color: var(--muted); font-size: 11.5px; }
+.tonight-row .when i { font-style: normal; opacity: 0.8; margin: 0 2px; }
+.tonight-row.k-pass .when i, .tonight-row.k-comet .when i { filter: saturate(0.6); }
+
+/* İlk açılış karşılaması */
+.welcome { position: fixed; inset: 0; z-index: 150; background: rgba(0, 0, 8, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.welcome-card { position: relative; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 22px 16px; }
+.welcome-card .close { position: absolute; top: 8px; right: 10px; }
+.welcome-card h2 { margin: 0 0 6px; font-size: 22px; }
+.welcome-card > p { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+.welcome-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.welcome-grid button { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px; border-radius: 10px; min-height: 92px; }
+.welcome-grid .icon { font-size: 22px; line-height: 1; }
+.welcome-grid b { font-size: 14px; }
+.welcome-grid small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.welcome-tips { margin: 14px 0 8px; padding-left: 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.welcome-tips kbd { font: inherit; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 4px; padding: 0 4px; }
+.welcome-skip { display: block; margin: 0 auto; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12.5px; }
+@media (max-width: 520px) { .welcome-grid { grid-template-columns: 1fr; } .welcome-grid button { min-height: 0; } }
+.welcome-grid button:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--accent, #e8b86b); }

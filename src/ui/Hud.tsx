@@ -7,6 +7,7 @@ import { GROUP_COLOR, SMALL_BODIES, type SmallBodyGroup } from '../data/smallBod
 import { SPACECRAFT } from '../data/spacecraft'
 import { TourMenu } from './Tour'
 import { HohmannButton } from './Hohmann'
+import { HelpButton } from './Welcome'
 import { LightTripButton } from './LightTrip'
 import { ScopeButton } from './Scope'
 import { useT } from '../i18n'
@@ -153,6 +154,7 @@ export function TopBar() {
         <button onClick={toggleCompare} title={t('compareHint')}>{t('compare')}</button>
         <ShareMenu />
         <LowPowerButton />
+        <HelpButton />
         <div className="lang">
           <button className={lang === 'tr' ? 'on' : ''} onClick={() => setLang('tr')}>TR</button>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>

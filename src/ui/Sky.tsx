@@ -10,6 +10,7 @@ import { WORLD_MAP, WORLDS } from '../data/worlds'
 import { Vector3 } from 'three'
 import { clock, siteFrame, skyLook, skySite, useStore } from '../store'
 import { useShallow } from 'zustand/react/shallow'
+import { SkyTonight } from './SkyTonight'
 import { SkyPasses } from './SkyPasses'
 import { SkyEvents } from './SkyEvents'
 import { SkyGamePanel } from './SkyGame'
@@ -46,14 +47,14 @@ export function SkyPanel() {
   const setObserver = useStore((s) => s.setObserver)
   const [, setTick] = useState(0)
   const [geoError, setGeoError] = useState(false)
-  const [tabSel, setTab] = useState<'now' | 'sats' | 'events' | 'game' | 'log'>('now')
+  const [tabSel, setTab] = useState<'tonight' | 'now' | 'sats' | 'events' | 'game' | 'log'>('tonight')
   const site = useStore(useShallow((s) => skySite(s)))
   const setSkyWorld = useStore((s) => s.setSkyWorld)
   const worldPlace = useStore((s) => s.worldPlace)
   const onEarth = site.world === 'earth'
   const tourPlace = useStore((s) => s.tourPlace)
   // Başka dünyada uydu geçişleri ve takvim (Dünya'dan görülen olaylar) yok
-  const tab = onEarth || tabSel === 'game' || tabSel === 'log' ? tabSel : 'now'
+  const tab = onEarth || tabSel === 'game' || tabSel === 'log' || tabSel === 'now' ? tabSel : 'now'
 
   useEffect(() => {
     const h = setInterval(() => setTick((x) => x + 1), 1000)
@@ -135,12 +136,13 @@ export function SkyPanel() {
 
       {!onEarth && <p className="sky-world-note">{world.note[lang]}</p>}
       <div className="sky-tabs" role="tablist">
-        {(onEarth ? (['now', 'sats', 'events', 'game', 'log'] as const) : (['now', 'game', 'log'] as const)).map((k) => (
+        {(onEarth ? (['tonight', 'now', 'sats', 'events', 'game', 'log'] as const) : (['now', 'game', 'log'] as const)).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-            {k === 'game' ? (lang === 'tr' ? 'Bul' : 'Find') : k === 'log' ? (lang === 'tr' ? 'Günlük' : 'Log') : t(k === 'now' ? 'skyTabNow' : k === 'sats' ? 'skyTabSats' : 'skyTabEvents')}
+            {k === 'tonight' ? (lang === 'tr' ? 'Bu gece' : 'Tonight') : k === 'game' ? (lang === 'tr' ? 'Bul' : 'Find') : k === 'log' ? (lang === 'tr' ? 'Günlük' : 'Log') : t(k === 'now' ? 'skyTabNow' : k === 'sats' ? 'skyTabSats' : 'skyTabEvents')}
           </button>
         ))}
       </div>
+      {tab === 'tonight' && <SkyTonight />}
       {tab === 'sats' && <SkyPasses />}
       {tab === 'events' && <SkyEvents />}
       {tab === 'game' && <SkyGamePanel />}
