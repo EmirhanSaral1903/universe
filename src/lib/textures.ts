@@ -5,19 +5,19 @@ import * as THREE from 'three'
 const T = (f: string) => `/textures/${f}`
 
 export const TEXTURES = {
-  sun: T('2k_sun.jpg'),
-  mercury: T('2k_mercury.jpg'),
-  venus: T('2k_venus_atmosphere.jpg'),
-  earth: T('2k_earth_daymap.jpg'),
-  earthNight: T('2k_earth_nightmap.jpg'),
-  earthClouds: T('2k_earth_clouds.jpg'),
-  moon: T('2k_moon.jpg'),
-  mars: T('2k_mars.jpg'),
-  jupiter: T('2k_jupiter.jpg'),
-  saturn: T('2k_saturn.jpg'),
-  saturnRing: T('2k_saturn_ring_alpha.png'),
-  uranus: T('2k_uranus.jpg'),
-  neptune: T('2k_neptune.jpg'),
+  sun: T('2k_sun.webp'),
+  mercury: T('2k_mercury.webp'),
+  venus: T('2k_venus_atmosphere.webp'),
+  earth: T('2k_earth_daymap.webp'),
+  earthNight: T('2k_earth_nightmap.webp'),
+  earthClouds: T('2k_earth_clouds.webp'),
+  moon: T('2k_moon.webp'),
+  mars: T('2k_mars.webp'),
+  jupiter: T('2k_jupiter.webp'),
+  saturn: T('2k_saturn.webp'),
+  saturnRing: T('2k_saturn_ring_alpha.webp'),
+  uranus: T('2k_uranus.webp'),
+  neptune: T('2k_neptune.webp'),
 } as const
 
 export type TextureKey = keyof typeof TEXTURES

@@ -4,7 +4,7 @@
 //  - /assets (adında içerik özeti olan dosyalar): önce önbellek
 //  - /textures ve /data: önbellekten hemen ver, arkada güncelle
 // Başka sitelere (CelesTrak, Wikipedia) giden isteklere dokunulmaz.
-const VERSION = 'evren-v2'
+const VERSION = 'evren-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['/', '/manifest.webmanifest', '/favicon.svg'])))

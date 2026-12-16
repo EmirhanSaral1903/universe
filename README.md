@@ -64,6 +64,10 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
   2MRS'in ötesindeki büyük ölçekli yapı görsel temsildir
 
 ### Gökyüzü
+- **Bu gece**: panelin ilk sekmesi; seçilen yerden bu gecenin karanlık saatleri ve görülebilecek her şey saat
+  sırasıyla: Ay, gezegenlerin görünür aralığı, ISS/Tiangong geçişleri, Algol'ün kararması, meteor yağmuru,
+  tutulma, parlak kuyruklu yıldızlar ve öne çıkan Messier nesneleri; dokununca o ana ve yöne gider,
+  hatırlatıcı kurulur, liste paylaşılır
 - Seçilen şehirden (ya da konumundan) ve saatten **gerçek gökyüzü**: yıldızlar, gezegenler, evreli Ay, Güneş
 - Gündüz, alacakaranlık ve gece gök rengi; geceleri Samanyolu ve takımyıldızlar; ufuk ve yön işaretleri
 - **110 Messier nesnesi** tür simgeleriyle (galaksi, bulutsu, küme); uzaklık, parlaklık, görünen boyut,
@@ -113,7 +117,8 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - Adımlar kendiliğinden ilerler; duraklatma, ← / → ve Esc ile kontrol
 - Doğrudan bağlantı: `?tour=edge`, `?tour=planets`, `?tour=worlds`, `?tour=sizes`, `?tour=tonight`, `?tour=history`
 
-Türkçe / İngilizce arayüz. Telefonda liste ve gökyüzü paneli alttan açılır; uygulama ana ekrana eklenebilir
+İlk açılışta kısa bir karşılama dört başlangıç noktası ve kullanım ipuçları sunar (araç çubuğundaki **?** ile
+yeniden açılır). Türkçe / İngilizce arayüz. Telefonda liste ve gökyüzü paneli alttan açılır; uygulama ana ekrana eklenebilir
 (PWA) ve bir kez açıldıktan sonra bağlantı olmadan da çalışır. **Paylaş** menüsü zamanı, gözlem yerini ve bakış
 yönünü içeren bir bağlantı ya da ekran görüntüsü verir. Zayıf cihazlarda **düşük güç modu** (🔋) kendiliğinden açılır.
 
@@ -162,6 +167,7 @@ Diğer veri dosyaları:
   biçim `scripts/spacecraft-pack.mjs` içinde)
 - Küçük cisimler: `node scripts/build-small-bodies.mjs` (JPL SBDB API)
 - Kuyruklu yıldızlar: `node scripts/fetch-comets.mjs` (JPL SBDB API)
+- Gezegen dokuları: `node scripts/make-webp.mjs` (Solar System Scope JPG/PNG → WebP, %57 daha küçük)
 - Yapay uydular: `node scripts/fetch-satellites.mjs` (CelesTrak; uygulama önce canlı veriyi dener, olmazsa bu
   anlık görüntüyü kullanır; haftalık iş akışı yeniler)
 
