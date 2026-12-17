@@ -204,3 +204,7 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Mars gezginleri: NASA/JPL-Caltech ham görüntü akışları ve MMGIS yol noktası katmanları
 - Messier fotoğrafları: Wikipedia sayfa özetleri üzerinden Wikimedia Commons (lisanslar görsele göre değişir; her görsel kaynağına bağlanır)
 - `src/vendor/drei-html.js`: @react-three/drei `Html` bileşeninin küçük bir düzeltmeyle kopyası (MIT)
+
+## Lisans
+
+Kod [MIT](LICENSE) lisansıyla dağıtılır. Üçüncü taraf veri, görsel ve kütüphaneler kendi lisanslarına tabidir.
