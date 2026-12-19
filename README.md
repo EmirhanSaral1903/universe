@@ -137,8 +137,22 @@ npm test
 ```
 
 Tutulmaları, gezegen olaylarını, meteor doruklarını, kuyruklu yıldız konumlarını ve gökyüzü geometrisini bilinen
-sonuçlarla karşılaştırır (ağ bağlantısı gerekmez). GitHub Actions her gönderimde tür denetimi, derleme ve testleri
-çalıştırır; her pazartesi uydu ve kuyruklu yıldız verisini, ayda bir uzay aracı yörüngelerini yenileyip gönderir
+sonuçlarla karşılaştırır (ağ bağlantısı gerekmez).
+
+```bash
+npm run build
+npx playwright install chromium   # bir kez
+npm run test:e2e
+```
+
+Tarayıcı testleri (`e2e/`, Playwright) derlenmiş uygulamayı başsız Chromium'da açar: beş görünümü (Güneş Sistemi,
+Yıldızlar, Galaksi, Kozmos, Gökyüzü), Bu gece ve Takvim sekmelerini, teleskop görünümünü, Hohmann transferini,
+ışık hızında yolculuğu, boyut karşılaştırmayı, Mars panelini, turu ve karşılama ekranını dener. Konsolda hata
+çıkmamalı, tuval boş kalmamalıdır. Dış ağ istekleri bilerek engellenir: testler ağa bağlı değildir ve
+veri kaynakları yanıt vermediğinde uygulamanın sessizce toparlandığı da denenmiş olur.
+
+GitHub Actions her gönderimde tür denetimi, derleme, birim ve tarayıcı testlerini çalıştırır (başarısız tarayıcı
+testinin izi indirilebilir olarak saklanır); her pazartesi uydu ve kuyruklu yıldız verisini, ayda bir uzay aracı yörüngelerini yenileyip gönderir
 (`.github/workflows/refresh-data.yml`, elle de başlatılabilir).
 
 ## Doğruluk

@@ -2,3 +2,5 @@ node_modules
 dist
 *.tsbuildinfo
 .claude/settings.local.json
+test-results/
+playwright-report/
