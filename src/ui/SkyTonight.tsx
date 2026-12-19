@@ -7,7 +7,9 @@ import { jdToDate } from '../lib/orbit'
 import { findPasses } from '../lib/passes'
 import { jdToMs, type Reminder } from '../lib/reminders'
 import { skyLink } from '../lib/share'
-import { altAz, compass, horizonFrame } from '../lib/sky'
+import { altAz, compass, horizonFrame, moonDirection } from '../lib/sky'
+import { Vector3 } from 'three'
+import { forecastCovers, loadForecast, nightWeather, skyAt, skyDetail, skyIcon, skyWord, type Forecast } from '../lib/weather'
 import { tonightItems, type TonightItem } from '../lib/tonightPlan'
 import { clock, skyLook, useStore } from '../store'
 import { RemindNote, RemindRow } from './Remind'
@@ -39,6 +41,18 @@ export function SkyTonight() {
     }, 3000)
     return () => clearInterval(h)
   }, [])
+  // Bulut tahmini: yalnızca önümüzdeki ~15 gün için
+  const [forecast, setForecast] = useState<Forecast | null>(null)
+  const [wxFailed, setWxFailed] = useState(false)
+  const covered = forecastCovers(from)
+  useEffect(() => {
+    setForecast(null)
+    setWxFailed(false)
+    if (!covered) return
+    let alive = true
+    loadForecast(observer.lat, observer.lon).then((f) => alive && setForecast(f), () => alive && setWxFailed(true))
+    return () => void (alive = false)
+  }, [observer.lat, observer.lon, covered])
   useEffect(() => {
     loadSatellites().then(setCat, () => {})
     loadComets().then(setComets, () => {})
@@ -120,6 +134,18 @@ export function SkyTonight() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, comets, night, observer.lat, observer.lon, lang])
 
+  const wx = useMemo(() => {
+    if (!forecast || night.none) return null
+    const mv = new Vector3()
+    const moonUp = (t: number) => {
+      const f = horizonFrame(observer.lat, observer.lon, t)
+      return altAz(moonDirection(t, f, mv), f).alt > 0
+    }
+    return nightWeather(forecast, night.start, night.end, moonUp, time)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forecast, night, observer.lat, observer.lon, lang])
+  const rowSky = (jd: number) => (forecast ? skyAt(forecast, jd) : null)
+
   const list: Row[] = [...items, ...extra].sort((a, b) => a.jd - b.jd)
   const place = PLACE_MAP[observer.place]?.name[lang] ?? (tr ? 'bulunduğun yer' : 'your location')
 
@@ -186,12 +212,38 @@ export function SkyTonight() {
           {darkH > 0 ? ` · ${tr ? 'tam karanlık' : 'full dark'} ${darkH.toLocaleString(loc)} ${tr ? 'sa' : 'h'}` : ''}
           {' · '}Bortle {b.n}
         </span>
+        {wx && (
+          <button
+            className={`tonight-wx${wx.meanClear > 0.6 ? ' good' : wx.meanClear < 0.3 ? ' bad' : ''}`}
+            onClick={() => {
+              if (!wx.best) return
+              clock.jd = wx.best.from
+              const st = useStore.getState()
+              if (!st.paused) st.togglePause()
+            }}
+            disabled={!wx.best}
+          >
+            <b>{wx.meanClear > 0.8 ? '✨' : wx.meanClear > 0.5 ? '🌤' : wx.meanClear > 0.25 ? '⛅' : '☁️'} {wx.summary[lang]}</b>
+            {wx.best && (
+              <span>
+                {tr ? 'En iyi gözlem' : 'Best viewing'}: {time(wx.best.from)}–{time(wx.best.to)}
+                {wx.best.moonless ? (tr ? ' · Ay yok' : ' · no Moon') : ''}
+              </span>
+            )}
+          </button>
+        )}
+        {covered && !forecast && !wxFailed && <span>{tr ? 'Bulut tahmini yükleniyor…' : 'Loading cloud forecast…'}</span>}
+        {wxFailed && <span>{tr ? 'Bulut tahmini alınamadı.' : 'Could not load the cloud forecast.'}</span>}
       </div>
       {list.map((x) => (
         <RemindRow key={x.kind + x.id + x.jd} reminder={reminder(x)}>
           <button className={`sky-pass tonight-row k-${x.kind}${x.big ? ' big' : ''}`} onClick={() => go(x)}>
             <span className="when">
               <b>{time(x.jd)}</b> <i aria-hidden>{ICON[x.kind]}</i> {x.title[lang]}
+              {(() => {
+                const sk = rowSky(x.jd)
+                return sk ? <em className={`wx${sk.clear < 0.3 ? ' bad' : sk.clear > 0.8 ? ' good' : ''}`} title={skyDetail(sk, lang)}>{skyIcon(sk)} {skyWord(sk)[lang]}</em> : null
+              })()}
             </span>
             <span className="path">{x.detail[lang]}</span>
           </button>
@@ -204,8 +256,8 @@ export function SkyTonight() {
       </button>
       <p className="sky-note">
         {tr
-          ? 'Saatler bu cihazın saat diliminde. Bir satıra dokununca gökyüzü o ana ve o yöne gider; 🔕 ile hatırlatıcı kurabilirsin.'
-          : 'Times are in this device’s time zone. Tap a row to jump the sky to that moment and direction; set a reminder with 🔕.'}
+          ? `Saatler bu cihazın saat diliminde. Bir satıra dokununca gökyüzü o ana ve o yöne gider; 🔕 ile hatırlatıcı kurabilirsin. ${covered ? 'Bulut tahmini Open-Meteo’dan (konum ~1 km’ye yuvarlanarak gönderilir); satırdaki simgenin üstüne gelince katmanlara göre bulut oranı görünür.' : 'Bulut tahmini yalnızca önümüzdeki 15 gün için var.'}`
+          : `Times are in this device’s time zone. Tap a row to jump the sky to that moment and direction; set a reminder with 🔕. ${covered ? 'Cloud forecast from Open-Meteo (location rounded to ~1 km); hover the icon on a row for cloud cover by layer.' : 'Cloud forecasts only cover the next 15 days.'}`}
       </p>
     </div>
   )

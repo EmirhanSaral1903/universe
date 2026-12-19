@@ -293,3 +293,29 @@ describe('ışık hızı, teleskop, yakın geçiş', () => {
     assert.ok(lo > 90 && lo < 120 && hi > 220 && hi < 280, `${lo}–${hi}`)
   })
 })
+
+describe('bulut tahmini', () => {
+  // Saatlik sahte tahmin: gece yarısına dek kapalı, sonra açık
+  const fake = (t0, n, cloudAt) => {
+    const jd = Array.from({ length: n }, (_, k) => t0 + k / 24)
+    const c = jd.map(cloudAt)
+    return { jd, cloud: c, low: c, mid: c, high: c.map(() => 0), pop: c.map(() => 0), rh: c.map(() => 60) }
+  }
+  test('kapalıdan açığa dönen gece: özet ve en iyi aralık', async () => {
+    const W = await load('/src/lib/weather.ts')
+    const t0 = 2461393.5 // 20 Aralık 2026 00:00 UT
+    const f = fake(t0 - 0.5, 48, (t) => (t < t0 ? 100 : 5))
+    const w = W.nightWeather(f, t0 - 0.25, t0 + 0.25, () => false, () => 'X')
+    assert.ok(w.best && Math.abs(w.best.from - t0) < 1 / 24 + 1e-6, `en iyi ${w.best?.from}`)
+    assert.match(w.summary.tr, /açılıyor/)
+    assert.equal(W.skyWord(W.skyAt(f, t0 + 0.1)).tr, 'açık')
+    assert.equal(W.skyWord(W.skyAt(f, t0 - 0.1)).tr, 'kapalı')
+  })
+  test('yalnızca ince yüksek bulut gözlemi tamamen engellemez', async () => {
+    const W = await load('/src/lib/weather.ts')
+    const f = { jd: [2461393.5], cloud: [100], low: [5], mid: [10], high: [100], pop: [0], rh: [50] }
+    const s = W.skyAt(f, 2461393.5)
+    assert.ok(s.clear > 0.25, `${s.clear}`)
+    assert.equal(W.skyWord(s).tr, 'ince bulut')
+  })
+})

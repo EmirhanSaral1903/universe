@@ -718,3 +718,11 @@ button.seen-btn.on { color: #7fe08a; border-color: rgba(127,224,138,0.45); }
 .welcome-skip { display: block; margin: 0 auto; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12.5px; }
 @media (max-width: 520px) { .welcome-grid { grid-template-columns: 1fr; } .welcome-grid button { min-height: 0; } }
 .welcome-grid button:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--accent, #e8b86b); }
+.tonight-wx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; margin-top: 6px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: inherit; font-size: 12.5px; cursor: pointer; }
+.tonight-wx.good { border-color: rgba(120, 220, 160, 0.45); }
+.tonight-wx.bad { border-color: rgba(255, 140, 120, 0.4); }
+.tonight-wx:disabled { cursor: default; }
+.tonight-wx span { color: var(--muted); font-size: 11.5px; }
+.tonight-row .wx { float: right; font-style: normal; font-size: 11px; color: var(--muted); margin-left: 6px; }
+.tonight-row .wx.bad { color: #ff9a84; }
+.tonight-row .wx.good { color: #8fe0a8; }

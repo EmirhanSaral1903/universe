@@ -67,7 +67,8 @@ Bunları Dünya'dan gözlemlenebilir evrenin sınırına kadar uzanan **rehberli
 - **Bu gece**: panelin ilk sekmesi; seçilen yerden bu gecenin karanlık saatleri ve görülebilecek her şey saat
   sırasıyla: Ay, gezegenlerin görünür aralığı, ISS/Tiangong geçişleri, Algol'ün kararması, meteor yağmuru,
   tutulma, parlak kuyruklu yıldızlar ve öne çıkan Messier nesneleri; dokununca o ana ve yöne gider,
-  hatırlatıcı kurulur, liste paylaşılır
+  hatırlatıcı kurulur, liste paylaşılır. **Bulut tahmini** (Open-Meteo, önümüzdeki 15 gün): her satırda o saatin
+  göğü, gecenin özeti ve en iyi gözlem aralığı (gök açık, mümkünse Ay yokken)
 - Seçilen şehirden (ya da konumundan) ve saatten **gerçek gökyüzü**: yıldızlar, gezegenler, evreli Ay, Güneş
 - Gündüz, alacakaranlık ve gece gök rengi; geceleri Samanyolu ve takımyıldızlar; ufuk ve yön işaretleri
 - **110 Messier nesnesi** tür simgeleriyle (galaksi, bulutsu, küme); uzaklık, parlaklık, görünen boyut,
@@ -201,6 +202,7 @@ Vite · React · TypeScript · Three.js · React Three Fiber · drei · postproc
 - Değişen yıldız efemerisleri: GCVS (Samus ve ark.); Betelgeuse için kaba model
 - Yakın geçişler: [JPL SBDB Close Approach Data API](https://ssd-api.jpl.nasa.gov/doc/cad.html) ve
   [JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html) (CORS için `api/jpl.ts` aktarıcısı)
+- Bulut tahmini: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0); konum ~1 km'ye yuvarlanarak gönderilir
 - Mars gezginleri: NASA/JPL-Caltech ham görüntü akışları ve MMGIS yol noktası katmanları
 - Messier fotoğrafları: Wikipedia sayfa özetleri üzerinden Wikimedia Commons (lisanslar görsele göre değişir; her görsel kaynağına bağlanır)
 - `src/vendor/drei-html.js`: @react-three/drei `Html` bileşeninin küçük bir düzeltmeyle kopyası (MIT)
